@@ -696,5 +696,21 @@
 	"filter_rating_range": "評価（または範囲）",
 	"filter_rating_drag": "ドラッグで範囲を指定",
 	"stats_weighted_note": "加重平均で並べています。高評価の作品が数本あるだけでは上位になりません。",
-	"filter_remove": "絞り込みを解除"
+	"filter_remove": "絞り込みを解除",
+	"letterboxd_title": "Letterboxd コミュニティ",
+	"letterboxd_explain": "各作品ページに Letterboxd メンバーの評価と、人気・最新のレビューを3件ずつ表示します（letterboxd.com の公開ページから取得）。",
+	"letterboxd_warning": "自己責任でご利用ください。Letterboxd には公開 API がないため、サーバーからページを読み込みます。そのためアクセス制限やブロック（レート制限）を受ける可能性があります。各作品の取得は1日2回まで、拒否された後は30分間リクエストしません。送信されるのは作品の TMDB ID のみです。",
+	"letterboxd_toggle": "Letterboxd メンバーの評価を表示",
+	"letterboxd_ratings": "Letterboxd での評価",
+	"letterboxd_popular": "人気のレビュー",
+	"letterboxd_recent": "最新のレビュー",
+	"letterboxd_more": "Letterboxd で見る",
+	"letterboxd_loading": "Letterboxd に問い合わせ中…",
+	"letterboxd_unavailable": "現在 Letterboxd を読み込めません。",
+	"letterboxd_paused": "Letterboxd から間隔を空けるよう求められました。しばらくしてから再取得します。",
+	"letterboxd_none": "まだレビューはありません。",
+	"letterboxd_likes": "{count} いいね",
+	"letterboxd_spoilers": "ネタバレを含みます。表示する",
+	"letterboxd_rating_count": "{count} 件の評価",
+	"letterboxd_review_by": "レビュー："
 }

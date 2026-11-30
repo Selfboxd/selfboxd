@@ -1,4 +1,10 @@
 <script lang="ts">
+	import CommunityRatings from '#lib/components/community/CommunityRatings.svelte';
+	import CommunityReviews from '#lib/components/community/CommunityReviews.svelte';
+	import {
+		loadCommunity,
+		type CommunityState
+	} from '#lib/components/community/community.svelte.js';
 	import { resolve } from '$app/paths';
 	import type { DiaryEntry } from '#lib/catalog/library.js';
 	import Backdrop from '#lib/components/Backdrop.svelte';
@@ -27,6 +33,20 @@
 	let listsOpen = $state(false);
 
 	const scale = $derived(data.user?.ratingScale ?? 'stars');
+
+	let community = $state<CommunityState>({ status: 'loading' });
+	$effect(() => {
+		if (data.state !== 'ready' || !data.letterboxd) return;
+		const address = `/api/v1/films/${String(data.film.id)}/letterboxd`;
+		let current = true;
+		community = { status: 'loading' };
+		void loadCommunity(address).then((loaded) => {
+			if (current) community = loaded;
+		});
+		return () => {
+			current = false;
+		};
+	});
 	const watchlistError = $derived(
 		form?.action === 'watchlist' && 'error' in form ? form.error : undefined
 	);
@@ -148,8 +168,11 @@
 							<p class="average">{film.rating.average.toFixed(1)}<span>/10</span></p>
 						{/if}
 					</section>
+					{#if data.letterboxd}<CommunityRatings {community} {scale} />{/if}
 				</div>
 			</div>
+
+			{#if data.letterboxd}<CommunityReviews {community} {scale} />{/if}
 
 			{#if data.library.entries.length > 0}
 				<section class="activity" id="activity">

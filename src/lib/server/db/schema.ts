@@ -30,6 +30,10 @@ export const users = sqliteTable('users', {
 	country: text('country'),
 	/** Whether the watchlist stays out of the public profile. */
 	watchlistPrivate: integer('watchlist_private', { mode: 'boolean' }).notNull().default(false),
+	/** Whether film pages read the ratings and reviews of Letterboxd members, an opt-in. */
+	letterboxdCommunity: integer('letterboxd_community', { mode: 'boolean' })
+		.notNull()
+		.default(false),
 	createdAt: integer('created_at', { mode: 'timestamp' })
 		.notNull()
 		.default(sql`(unixepoch())`)

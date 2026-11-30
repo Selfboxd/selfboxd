@@ -100,6 +100,18 @@ export function setWatchlistPrivate(db: AppDatabase, userId: number, isPrivate: 
 	db.update(users).set({ watchlistPrivate: isPrivate }).where(eq(users.id, userId)).run();
 }
 
+/** Whether film pages of an account show what Letterboxd members think. */
+export function isLetterboxdCommunityOn(db: AppDatabase, userId: number): boolean {
+	return (
+		db.select({ value: users.letterboxdCommunity }).from(users).where(eq(users.id, userId)).get()
+			?.value ?? false
+	);
+}
+
+export function setLetterboxdCommunity(db: AppDatabase, userId: number, on: boolean) {
+	db.update(users).set({ letterboxdCommunity: on }).where(eq(users.id, userId)).run();
+}
+
 export function setRatingScale(db: AppDatabase, userId: number, ratingScale: RatingScale) {
 	db.update(users).set({ ratingScale }).where(eq(users.id, userId)).run();
 }

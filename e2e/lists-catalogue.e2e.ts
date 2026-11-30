@@ -145,8 +145,12 @@ test.describe('lists catalogue', () => {
 
 		const poster = listEntries(page).first().locator('.poster');
 		await poster.hover();
+		const saved = page.waitForResponse(
+			(response) => response.request().method() === 'PATCH' && response.url().includes('/state')
+		);
 		await poster.getByRole('button', { name: 'Watch', exact: true }).click();
 		await expect(poster.getByRole('button', { name: 'Watched' })).toBeVisible();
+		await saved;
 		await page.reload();
 
 		await expect(progress).toContainText('1 of 1');

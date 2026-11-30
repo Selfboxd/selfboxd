@@ -5,6 +5,7 @@ const baseURL = `http://localhost:${String(port)}`;
 const dataDir = '.e2e-data';
 const tmdbPort = 4174;
 const platformPort = 4177;
+const letterboxdPort = 4178;
 
 export default defineConfig({
 	testDir: 'e2e',
@@ -32,6 +33,12 @@ export default defineConfig({
 			env: { PORT: String(platformPort) }
 		},
 		{
+			command: 'node e2e/support/letterboxd/server.ts',
+			port: letterboxdPort,
+			reuseExistingServer: false,
+			env: { PORT: String(letterboxdPort) }
+		},
+		{
 			command: `rm -rf ${dataDir} && npm run build && node build`,
 			port,
 			reuseExistingServer: false,
@@ -44,7 +51,8 @@ export default defineConfig({
 				MDBLIST_API_URL: `http://localhost:${String(tmdbPort)}/mdblist`,
 				JOURNAL_FEED_URL: `http://localhost:${String(tmdbPort)}/journal/rss/`,
 				TMDB_IMAGE_URL: `${baseURL}/tmdb-images`,
-				PLATFORM_URL: `http://localhost:${String(platformPort)}`
+				PLATFORM_URL: `http://localhost:${String(platformPort)}`,
+				LETTERBOXD_URL: `http://localhost:${String(letterboxdPort)}`
 			}
 		}
 	]

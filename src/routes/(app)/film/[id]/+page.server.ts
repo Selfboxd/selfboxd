@@ -1,3 +1,5 @@
+import { getDatabase } from '#lib/server/db/index.js';
+import { isLetterboxdCommunityOn } from '#lib/server/auth/users.js';
 import { error } from '@sveltejs/kit';
 import { requireUser } from '#lib/server/auth/guards.js';
 import { loadLibrary } from '#lib/server/library/page-library.js';
@@ -35,7 +37,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		state: 'ready' as const,
 		film: film.value,
 		related,
-		library: loadLibrary(user.id, 'film', params.id)
+		library: loadLibrary(user.id, 'film', params.id),
+		letterboxd: isLetterboxdCommunityOn(getDatabase(), user.id)
 	};
 };
 
