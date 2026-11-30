@@ -76,6 +76,30 @@
 			</form>
 		</div>
 
+		<div>
+			<h2 class="section-title">{m.letterboxd_title()}</h2>
+			<form method="POST" action="?/letterboxd" class="form" use:enhance={keep}>
+				{#if message('letterboxd').done}
+					<FormNotice message={m.preferences_saved()} />
+				{/if}
+				<p class="field-hint">{m.letterboxd_explain()}</p>
+				<p class="warning" role="note">
+					<Icon name="alert" />
+					<span>{m.letterboxd_warning()}</span>
+				</p>
+				<label class="switch">
+					<input
+						type="checkbox"
+						name="letterboxd"
+						defaultChecked={data.letterboxd}
+						onchange={(event) => event.currentTarget.form?.requestSubmit()}
+					/>
+					<span>{m.letterboxd_toggle()}</span>
+				</label>
+				<noscript><button class="button button-primary">{m.log_save()}</button></noscript>
+			</form>
+		</div>
+
 		{#if data.streaming}
 			<div>
 				<h2 class="section-title">{m.streaming_country_title()}</h2>
@@ -167,6 +191,33 @@
 </div>
 
 <style>
+	.warning {
+		display: flex;
+		gap: var(--space-2);
+		align-items: flex-start;
+		padding: var(--space-3);
+		border-radius: var(--radius-small);
+		background: var(--color-panel);
+		color: var(--color-text-panel);
+		font-size: var(--font-size-control);
+		line-height: var(--line-height-body);
+	}
+
+	.warning :global(.icon) {
+		flex-shrink: 0;
+		margin-top: 2px;
+		color: var(--color-warning);
+	}
+
+	.switch {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		color: var(--color-heading);
+		font-size: var(--font-size-control);
+		cursor: pointer;
+	}
+
 	.services form {
 		display: flex;
 		flex-direction: column;

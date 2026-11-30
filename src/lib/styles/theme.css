@@ -83,6 +83,7 @@
 	--color-danger-button-hover: #b04e4e;
 	--color-rating: #00c030;
 	--color-danger: #ff6666;
+	--color-warning: #e9b44c;
 	--color-danger-soft: rgb(255 102 102 / 16%);
 	--color-danger-soft-hover: rgb(255 102 102 / 30%);
 	--color-danger-soft-text: #ffb3b3;
@@ -179,6 +180,7 @@
 	--stats-bar-gap: 3px;
 	--stats-bar-max: 3.5rem;
 	--stats-person-size: 6rem;
+	--community-avatar: 3.75rem;
 	--search-height: 1.875rem;
 	--menu-row-height: 2.5rem;
 	--poster-tiny: 2.1875rem;

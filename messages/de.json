@@ -696,5 +696,21 @@
 	"filter_rating_range": "Bewertung (oder Bereich)",
 	"filter_rating_drag": "Ziehen, um einen Bereich zu wählen",
 	"stats_weighted_note": "Nach gewichtetem Durchschnitt sortiert: Ein paar sehr gut bewertete Titel reichen nicht für den ersten Platz.",
-	"filter_remove": "Filter entfernen"
+	"filter_remove": "Filter entfernen",
+	"letterboxd_title": "Letterboxd-Community",
+	"letterboxd_explain": "Zeigt auf jeder Filmseite die Bewertungen der Letterboxd-Mitglieder, drei beliebte und drei neue Kritiken, gelesen von den öffentlichen Seiten von letterboxd.com.",
+	"letterboxd_warning": "Nutzung auf eigenes Risiko. Letterboxd hat keine öffentliche API: Die Seiten werden von deinem Server gelesen, den Letterboxd bremsen oder sperren kann (Rate Limit). Jeder Film wird höchstens zweimal am Tag gelesen, und nach einer Ablehnung wird eine halbe Stunde lang nichts angefragt. Nur die TMDB-ID des Films wird gesendet.",
+	"letterboxd_toggle": "Meinungen der Letterboxd-Mitglieder anzeigen",
+	"letterboxd_ratings": "Bewertungen auf Letterboxd",
+	"letterboxd_popular": "Beliebte Kritiken",
+	"letterboxd_recent": "Neue Kritiken",
+	"letterboxd_more": "Mehr auf Letterboxd",
+	"letterboxd_loading": "Letterboxd wird gefragt…",
+	"letterboxd_unavailable": "Letterboxd konnte gerade nicht gelesen werden.",
+	"letterboxd_paused": "Letterboxd bat um Pause; später wird es erneut gelesen.",
+	"letterboxd_none": "Noch keine Kritiken.",
+	"letterboxd_likes": "{count} Likes",
+	"letterboxd_spoilers": "Enthält Spoiler. Anzeigen",
+	"letterboxd_rating_count": "{count} Bewertungen",
+	"letterboxd_review_by": "Kritik von"
 }

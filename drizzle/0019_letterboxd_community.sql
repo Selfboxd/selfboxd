@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `letterboxd_community` integer DEFAULT false NOT NULL;

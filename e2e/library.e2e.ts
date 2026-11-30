@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createAccount, signIn, chooseOption } from './support/accounts';
 import { fillTags, pickDate } from './support/fields';
 
@@ -9,6 +9,14 @@ function actions(page: Page) {
 async function openFilm(page: Page, id = 78) {
 	await page.goto(`/film/${String(id)}`);
 	await expect(actions(page)).toBeVisible();
+}
+
+/** Saves the log dialog and waits until the instance stored the entry. */
+async function save(page: Page, dialog: Locator) {
+	const saved = page.waitForResponse((response) => /\?\/(log|deleteEntry)$/.test(response.url()));
+	await dialog.getByRole('button', { name: 'Save' }).first().click();
+	await expect(dialog).toBeHidden();
+	await saved;
 }
 
 /** Opens the log dialog of the current film page and returns it. */
@@ -288,8 +296,7 @@ test.describe('diary', () => {
 	test('shows a heart for a film liked outside its entry', async ({ page }) => {
 		await openFilm(page);
 		const dialog = await openLog(page);
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 		await page.goto('/diary');
 		const row = page.getByRole('row').filter({ hasText: 'Blade Runner' });
 		await expect(row.getByRole('img', { name: 'Liked' })).toHaveCount(0);
@@ -312,8 +319,7 @@ test.describe('diary', () => {
 		await dialog.getByText('Like', { exact: true }).click();
 		await dialog.getByLabel('Review').fill('Tears in rain.\n\nStill unmatched.');
 		await fillTags(dialog, 'Tags', 'Cinema, 35mm');
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		await expect(actions(page).getByRole('button', { name: 'Logged' })).toBeVisible();
 		await expect(actions(page).getByRole('button', { name: 'Liked' })).toBeVisible();
@@ -353,12 +359,10 @@ test.describe('diary', () => {
 		await openFilm(page);
 		let dialog = await openLog(page);
 		await pickDate(dialog, 'Watched on', '2025-12-30');
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 		dialog = await openLog(page);
 		await pickDate(dialog, 'Watched on', '2026-01-02');
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		await page.goto('/diary');
 
@@ -394,13 +398,11 @@ test.describe('diary', () => {
 		let dialog = await openLog(page);
 		await pickDate(dialog, 'Watched on', '2025-12-30');
 		await dialog.getByRole('button', { name: '4.5 out of 5 stars', exact: true }).click();
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 		await openFilm(page, 335984);
 		dialog = await openLog(page);
 		await pickDate(dialog, 'Watched on', '2026-01-02');
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		await page.goto('/diary');
 		const head = page.getByRole('main').locator('header.head');
@@ -458,8 +460,7 @@ test.describe('diary', () => {
 		let dialog = await openLog(page);
 		await fillTags(dialog, 'Tags', 'Cinema, 35mm');
 		await expect(dialog.getByRole('button', { name: 'Remove the cinema tag' })).toBeVisible();
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		dialog = await openLog(page);
 		const field = dialog.getByLabel('Tags', { exact: true });
@@ -498,8 +499,7 @@ test.describe('diary', () => {
 		const dialog = await openLog(page);
 		await dialog.getByLabel('Review').fill('Deckard is a replicant.');
 		await dialog.getByLabel('Contains spoilers').check();
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		await expect(page.getByText('This review may contain spoilers.')).toBeVisible();
 		await expect(page.getByText('Deckard is a replicant.')).toBeHidden();
@@ -515,8 +515,7 @@ test.describe('diary', () => {
 		const dialog = await openLog(page);
 
 		await dialog.getByLabel('Review').fill('<img src=x onerror=alert(1)>');
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		await expect(page.getByText('<img src=x onerror=alert(1)>')).toBeVisible();
 		expect(dialogs).toBe(0);
@@ -527,8 +526,7 @@ test.describe('diary', () => {
 		let dialog = await openLog(page);
 		await pickDate(dialog, 'Watched on', '2026-02-01');
 		await dialog.getByLabel('Review').fill('First impression.');
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		await page.goto('/diary');
 		await page.getByRole('button', { name: 'Edit entry', exact: true }).click();
@@ -537,8 +535,7 @@ test.describe('diary', () => {
 		await expect(dialog.getByLabel('Review')).toHaveValue('First impression.');
 		await pickDate(dialog, 'Watched on', '2026-02-03');
 		await dialog.getByRole('button', { name: '5 out of 5 stars', exact: true }).click();
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		const row = page.getByRole('row').filter({ hasText: 'Blade Runner' });
 		await expect(row.getByRole('cell', { name: '3', exact: true })).toBeVisible();
@@ -548,8 +545,7 @@ test.describe('diary', () => {
 	test('deletes an entry, which leaves the film watched', async ({ page }) => {
 		await openFilm(page);
 		const dialog = await openLog(page);
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		page.on('dialog', (confirmation) => void confirmation.accept());
 		await page.getByRole('button', { name: 'Edit entry', exact: true }).click();
@@ -562,8 +558,7 @@ test.describe('diary', () => {
 	test('keeps a logged film watched', async ({ page }) => {
 		await openFilm(page);
 		const dialog = await openLog(page);
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		await actions(page).getByRole('button', { name: 'Logged' }).click();
 
@@ -603,8 +598,7 @@ test.describe('library privacy', () => {
 		await openFilm(page);
 		const dialog = await openLog(page);
 		await dialog.getByLabel('Review').fill('Private thoughts.');
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 
 		await page.context().clearCookies();
 		await signIn(page, await createAccount(request));
@@ -625,8 +619,7 @@ test.describe('library privacy', () => {
 		await openFilm(page);
 		const dialog = await openLog(page);
 		await dialog.getByLabel('Review').fill('Mine.');
-		await dialog.getByRole('button', { name: 'Save' }).first().click();
-		await expect(dialog).toBeHidden();
+		await save(page, dialog);
 		await page.getByRole('button', { name: 'Edit entry', exact: true }).click();
 		const id = await page.locator('dialog[open] input[name="entryId"]').first().inputValue();
 		const cookies = await page.context().cookies();

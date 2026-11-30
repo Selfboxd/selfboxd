@@ -222,8 +222,14 @@ Endpoints live under `/api/v1` and return JSON. Validate every input on the serv
 - The Journal page reads the RSS feed set by `JOURNAL_FEED_URL` through
   `src/lib/server/journal/service.ts`. Only article links and pictures from the expected hosts
   are kept, and teasers are reduced to text runs.
+- The optional Letterboxd community block of film pages is off by default and turned on per
+  account in Preferences, with a warning about rate limiting. `src/lib/server/letterboxd` reads
+  the public pages of `LETTERBOXD_URL` (selectors ported from letterboxdpy), sends only the TMDB
+  identifier, caches each film for 12 hours, and stops every request for 30 minutes after a 429
+  or 403. Film pages load it after the page, through `/api/v1/films/[id]/letterboxd`.
 - End-to-end tests never reach a real external API: they run against the fake TMDB server of
-  `e2e/support/tmdb`, which also serves a fake MDBList and the feed of `e2e/support/journal`. Tests that show
+  `e2e/support/tmdb`, which also serves a fake MDBList and the feed of `e2e/support/journal`, and against the fake
+  Letterboxd of `e2e/support/letterboxd`. Tests that show
   article pictures stub them with `stubJournalImages`.
 
 ### Tests

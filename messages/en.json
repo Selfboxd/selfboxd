@@ -696,5 +696,21 @@
 	"filter_rating_range": "Rating (or range)",
 	"filter_rating_drag": "Drag to define range",
 	"stats_weighted_note": "Ranked by a weighted average: a few top-rated titles alone do not put a name first.",
-	"filter_remove": "Remove the filter"
+	"filter_remove": "Remove the filter",
+	"letterboxd_title": "Letterboxd community",
+	"letterboxd_explain": "Shows on each film page the ratings of Letterboxd members, three popular reviews and three recent ones, read from the public pages of letterboxd.com.",
+	"letterboxd_warning": "Use at your own risk. Letterboxd has no public API: this reads its pages from your server, which it can slow down or block (rate limiting). Each film is read at most twice a day, and nothing is asked for half an hour after Letterboxd refuses a request. Only the TMDB identifier of the film is sent.",
+	"letterboxd_toggle": "Show what Letterboxd members think",
+	"letterboxd_ratings": "Ratings on Letterboxd",
+	"letterboxd_popular": "Popular reviews",
+	"letterboxd_recent": "Recent reviews",
+	"letterboxd_more": "More on Letterboxd",
+	"letterboxd_loading": "Asking Letterboxd…",
+	"letterboxd_unavailable": "Letterboxd could not be read right now.",
+	"letterboxd_paused": "Letterboxd asked to slow down; it will be read again in a while.",
+	"letterboxd_none": "No reviews yet.",
+	"letterboxd_likes": "{count} likes",
+	"letterboxd_spoilers": "Contains spoilers. Show it",
+	"letterboxd_rating_count": "{count} ratings",
+	"letterboxd_review_by": "Review by"
 }

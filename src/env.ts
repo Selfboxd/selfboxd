@@ -17,6 +17,10 @@ export const variables = defineEnvVars({
 		description: 'Address of the RSS feed shown on the Journal page.',
 		schema: (value) => value || 'https://letterboxd.com/journal/rss/'
 	},
+	LETTERBOXD_URL: {
+		description: 'Address of Letterboxd, read for the optional community ratings and reviews.',
+		schema: (value) => value || 'https://letterboxd.com'
+	},
 	PLATFORM_URL: {
 		description: 'Address of the Selfboxd platform hosting public profiles and shared lists.',
 		schema: (value) => value || 'https://sbxd.link'

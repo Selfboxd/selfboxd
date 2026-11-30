@@ -3,7 +3,11 @@ import { ratingScales } from '#lib/catalog/library.js';
 import { isCountryCode, serviceMax } from '#lib/catalog/streaming.js';
 import { formText } from '#lib/server/auth/forms.js';
 import { requireUser } from '#lib/server/auth/guards.js';
-import { setRatingScale } from '#lib/server/auth/users.js';
+import {
+	isLetterboxdCommunityOn,
+	setLetterboxdCommunity,
+	setRatingScale
+} from '#lib/server/auth/users.js';
 import { getDatabase } from '#lib/server/db/index.js';
 import { listServices, setStreaming } from '#lib/server/library/services.js';
 import { getTmdbContext } from '#lib/server/tmdb/index.js';
@@ -13,8 +17,9 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { user } = requireUser(locals);
+	const letterboxd = isLetterboxdCommunityOn(getDatabase(), user.id);
 	const context = getTmdbContext();
-	if (!context) return { streaming: null };
+	if (!context) return { streaming: null, letterboxd };
 	const language = requestLanguage();
 	const country = requestRegion();
 	const [regions, services] = await Promise.all([
@@ -22,6 +27,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		getServices(context, country, language)
 	]);
 	return {
+		letterboxd,
 		streaming: {
 			country,
 			regions: regions.ok ? regions.value : [],
@@ -32,6 +38,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
+	letterboxd: async ({ locals, request }) => {
+		const { user } = requireUser(locals);
+		const on = formText(await request.formData(), 'letterboxd') === 'on';
+		setLetterboxdCommunity(getDatabase(), user.id, on);
+		return { action: 'letterboxd' as const, success: true };
+	},
+
 	rating: async ({ locals, request }) => {
 		const { user } = requireUser(locals);
 		const value = formText(await request.formData(), 'ratingScale');

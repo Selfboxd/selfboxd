@@ -696,5 +696,21 @@
 	"filter_rating_range": "评分（或范围）",
 	"filter_rating_drag": "拖动以选择范围",
 	"stats_weighted_note": "按加权平均排序：仅凭少数高分作品无法排在前列。",
-	"filter_remove": "移除筛选"
+	"filter_remove": "移除筛选",
+	"letterboxd_title": "Letterboxd 社区",
+	"letterboxd_explain": "在每部电影页面显示 Letterboxd 会员的评分，以及三篇热门和三篇最新影评，内容来自 letterboxd.com 的公开页面。",
+	"letterboxd_warning": "使用风险自负。Letterboxd 没有公开 API：内容由你的服务器读取其页面，可能会被限速或封锁（rate limit）。每部电影每天最多读取两次，被拒绝后半小时内不再请求。只会发送电影的 TMDB 编号。",
+	"letterboxd_toggle": "显示 Letterboxd 会员的看法",
+	"letterboxd_ratings": "Letterboxd 评分",
+	"letterboxd_popular": "热门影评",
+	"letterboxd_recent": "最新影评",
+	"letterboxd_more": "在 Letterboxd 上查看更多",
+	"letterboxd_loading": "正在请求 Letterboxd…",
+	"letterboxd_unavailable": "暂时无法读取 Letterboxd。",
+	"letterboxd_paused": "Letterboxd 要求放慢请求，稍后会再次读取。",
+	"letterboxd_none": "暂无影评。",
+	"letterboxd_likes": "{count} 个赞",
+	"letterboxd_spoilers": "含剧透。显示",
+	"letterboxd_rating_count": "{count} 条评分",
+	"letterboxd_review_by": "影评："
 }
