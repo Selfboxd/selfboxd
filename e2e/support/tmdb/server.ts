@@ -31,6 +31,46 @@ const seriesSummaries = [neonPrecinct, harbour].map((entry: Record<string, unkno
 	backdrop_path: entry.backdrop_path
 }));
 
+/** Reviews written on TMDB, oldest first like TMDB lists them. */
+const tmdbReviews = [
+	{
+		id: 'r1',
+		author: 'Old Timer',
+		author_details: { username: 'oldtimer', avatar_path: null, rating: 6 },
+		content: 'An old review, the fourth by date.',
+		created_at: '2015-01-01T10:00:00.000Z',
+		url: 'https://www.themoviedb.org/review/r1'
+	},
+	{
+		id: 'r2',
+		author: 'Rachael',
+		author_details: { username: 'rachael', avatar_path: '/rachael.jpg', rating: 9 },
+		content: '**More human** than [human](https://example.com).\r\n\r\nA _classic_.',
+		created_at: '2024-05-01T10:00:00.000Z',
+		url: 'https://www.themoviedb.org/review/r2'
+	},
+	{
+		id: 'r3',
+		author: 'Gaff',
+		author_details: {
+			username: 'gaff',
+			avatar_path: '/https://secure.gravatar.com/a.jpg',
+			rating: null
+		},
+		content: 'It is too bad she will not live.',
+		created_at: '2023-03-01T10:00:00.000Z',
+		url: 'https://www.themoviedb.org/review/r3'
+	},
+	{
+		id: 'r4',
+		author: 'Bryant',
+		author_details: { username: 'bryant', avatar_path: null, rating: 7.5 },
+		content: 'Retired? Not anymore.',
+		created_at: '2022-02-01T10:00:00.000Z',
+		url: 'https://www.themoviedb.org/review/r4'
+	}
+];
+
 const journalFeed = readFileSync(join(import.meta.dirname, '../journal/feed.xml'), 'utf8');
 
 const sequel = {
@@ -269,6 +309,10 @@ const server = createServer((request, response) => {
 	} else if (tv) {
 		const found = [neonPrecinct, harbour].find((entry) => entry.id === Number(tv[1]));
 		send(response, found ? 200 : 404, found ?? { status_code: 34 });
+	} else if (url.pathname === '/3/movie/78/reviews' || url.pathname === '/3/tv/1400/reviews') {
+		send(response, 200, { page: 1, total_pages: 1, total_results: 4, results: tmdbReviews });
+	} else if (/^\/3\/(movie|tv)\/\d+\/reviews$/.test(url.pathname)) {
+		send(response, 200, { page: 1, total_pages: 0, total_results: 0, results: [] });
 	} else if (images) {
 		send(response, 200, {
 			posters: [

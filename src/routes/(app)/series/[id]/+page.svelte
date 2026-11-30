@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TmdbReviews from '#lib/components/community/TmdbReviews.svelte';
 	import { resolve } from '$app/paths';
 	import type { DiaryEntry } from '#lib/catalog/library.js';
 	import Backdrop from '#lib/components/Backdrop.svelte';
@@ -248,6 +249,8 @@
 					</ul>
 				</section>
 			{/if}
+
+			<TmdbReviews address="/api/v1/series/{series.id}/reviews" {scale} />
 
 			{#if data.library.entries.length > 0}
 				<section class="activity" id="activity">

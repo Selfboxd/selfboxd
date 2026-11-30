@@ -281,3 +281,24 @@ export const imagesSchema = v.object({
 	posters: v.optional(v.array(imageSchema), []),
 	backdrops: v.optional(v.array(imageSchema), [])
 });
+
+export const reviewsSchema = v.object({
+	total_results: v.optional(v.number(), 0),
+	results: v.array(
+		v.object({
+			id: v.string(),
+			author: v.string(),
+			author_details: v.optional(
+				v.object({
+					username: v.optional(v.string(), ''),
+					avatar_path: v.optional(v.nullable(v.string()), null),
+					rating: v.optional(v.nullable(v.number()), null)
+				}),
+				{}
+			),
+			content: v.string(),
+			created_at: v.string(),
+			url: v.string()
+		})
+	)
+});

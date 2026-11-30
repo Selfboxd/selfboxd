@@ -712,5 +712,7 @@
 	"letterboxd_likes": "{count} いいね",
 	"letterboxd_spoilers": "ネタバレを含みます。表示する",
 	"letterboxd_rating_count": "{count} 件の評価",
-	"letterboxd_review_by": "レビュー："
+	"letterboxd_review_by": "レビュー：",
+	"tmdb_reviews": "TMDB のレビュー",
+	"tmdb_reviews_more": "TMDB で見る"
 }

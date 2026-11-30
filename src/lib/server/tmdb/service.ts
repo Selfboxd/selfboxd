@@ -16,8 +16,10 @@ import type { CompanyKind, Studio } from '../../catalog/studio';
 import type { Region, Service } from '../../catalog/streaming';
 import type { WorkImages } from '../../catalog/images';
 import { toPerson, toStudio } from './person';
+import { toReviews, type TmdbReviews } from './reviews';
 import {
 	collectionSchema,
+	reviewsSchema,
 	filmDetailsSchema,
 	filmListSchema,
 	filmPageSchema,
@@ -49,6 +51,7 @@ const hour = 60 * 60 * 1000;
 const lifetimes = {
 	film: 24 * hour,
 	collection: 7 * 24 * hour,
+	reviews: 12 * hour,
 	search: hour,
 	popular: 6 * hour,
 	genres: 7 * 24 * hour,
@@ -793,4 +796,21 @@ export async function getImages(
 		ok: true,
 		value: { posters: toImages(result.value.posters), backdrops: toImages(result.value.backdrops) }
 	};
+}
+
+/** The latest reviews written on TMDB about a film or a series, in every language. */
+export async function getReviews(
+	context: TmdbContext,
+	kind: WorkKind,
+	id: string
+): Promise<Loaded<TmdbReviews>> {
+	const result = await load(
+		context,
+		`reviews:${kind}:${id}`,
+		lifetimes.reviews,
+		reviewsSchema,
+		`/${kind === 'series' ? 'tv' : 'movie'}/${id}/reviews`,
+		{}
+	);
+	return result.ok ? { ok: true, value: toReviews(result.value) } : result;
 }

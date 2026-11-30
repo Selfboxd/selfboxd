@@ -712,5 +712,7 @@
 	"letterboxd_likes": "{count} me gusta",
 	"letterboxd_spoilers": "Contiene spoilers. Mostrar",
 	"letterboxd_rating_count": "{count} valoraciones",
-	"letterboxd_review_by": "Reseña de"
+	"letterboxd_review_by": "Reseña de",
+	"tmdb_reviews": "Reseñas en TMDB",
+	"tmdb_reviews_more": "Más en TMDB"
 }

@@ -712,5 +712,7 @@
 	"letterboxd_likes": "{count} 个赞",
 	"letterboxd_spoilers": "含剧透。显示",
 	"letterboxd_rating_count": "{count} 条评分",
-	"letterboxd_review_by": "影评："
+	"letterboxd_review_by": "影评：",
+	"tmdb_reviews": "TMDB 上的影评",
+	"tmdb_reviews_more": "在 TMDB 上查看更多"
 }
