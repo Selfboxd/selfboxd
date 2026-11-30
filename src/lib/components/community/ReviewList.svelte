@@ -114,7 +114,7 @@
 	li {
 		display: grid;
 		grid-template-columns: var(--community-avatar) minmax(0, 1fr);
-		gap: var(--space-6);
+		gap: var(--space-4);
 		align-items: start;
 		padding: var(--space-6) 0;
 	}
@@ -169,8 +169,8 @@
 		margin-top: var(--space-4);
 		color: var(--color-text-panel);
 		font-family: var(--font-heading);
-		font-size: var(--font-size-prose);
-		line-height: 1.65;
+		font-size: var(--font-size-review);
+		line-height: 1.6;
 		overflow-wrap: anywhere;
 		white-space: pre-line;
 		-webkit-box-orient: vertical;
