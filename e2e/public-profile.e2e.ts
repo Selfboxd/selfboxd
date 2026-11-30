@@ -180,9 +180,11 @@ test.describe('public profile', () => {
 
 	test('refuses an address already taken', async ({ page, browser, request }) => {
 		await enable(page);
+		await expect.poll(async () => published(request, handleOf(account))).not.toBeNull();
 		const other = await browser.newPage();
 		await signIn(other, await createAccount(request));
 		await other.goto('/settings/public');
+		await other.waitForLoadState('networkidle');
 		await other.getByLabel('Address').fill(handleOf(account));
 		await other.getByRole('button', { name: 'Publish my profile' }).click();
 		await expect(other.getByRole('alert')).toHaveText('This address is already taken.');
