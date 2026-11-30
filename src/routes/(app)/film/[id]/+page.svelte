@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CommunityRatings from '#lib/components/community/CommunityRatings.svelte';
 	import CommunityReviews from '#lib/components/community/CommunityReviews.svelte';
+	import TmdbReviews from '#lib/components/community/TmdbReviews.svelte';
 	import {
 		loadCommunity,
 		type CommunityState
@@ -173,6 +174,7 @@
 			</div>
 
 			{#if data.letterboxd}<CommunityReviews {community} {scale} />{/if}
+			<TmdbReviews address="/api/v1/films/{film.id}/reviews" {scale} />
 
 			{#if data.library.entries.length > 0}
 				<section class="activity" id="activity">
