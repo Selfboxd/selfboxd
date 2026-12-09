@@ -36,8 +36,8 @@
 	--color-input-focus: #ffffff;
 	--color-input-focus-text: #223344;
 	--color-accent: #00ac1c;
-	--color-stat-bar: #3e4f60;
-	--color-stat-bar-hover: #8094a8;
+	--color-stats-orange: #ff8000;
+	--color-stats-blue: #40bcf4;
 	--color-stat-track: #232b33;
 	--color-stats-hero: #0f1317;
 	--color-stats-veil: rgb(15 19 23 / 92%);
@@ -180,6 +180,8 @@
 	--stats-chart-height: 8rem;
 	--stats-bar-gap: 3px;
 	--stats-bar-max: 3.5rem;
+	--stats-glow-blur: 2.5rem;
+	--stats-glow-opacity: 0.35;
 	--stats-person-size: 6rem;
 	--community-avatar: 2.75rem;
 	--search-height: 1.875rem;

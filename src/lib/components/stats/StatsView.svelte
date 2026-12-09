@@ -301,17 +301,17 @@
 					{/each}
 				</div>
 			</header>
-			<BarChart bars={yearBars} label={m.stats_by_year()} />
+			<BarChart bars={yearBars} label={m.stats_by_year()} tone="blue" />
 		</section>
 
 		<div class="pair">
 			<section class="card">
 				<header class="head"><h2 class="section-title">{m.stats_ratings()}</h2></header>
-				<BarChart bars={ratingBars} label={m.stats_ratings()} allLabels />
+				<BarChart bars={ratingBars} label={m.stats_ratings()} allLabels tone="orange" />
 			</section>
 			<section class="card">
 				<header class="head"><h2 class="section-title">{m.stats_weekdays()}</h2></header>
-				<BarChart bars={weekdayBars} label={m.stats_weekdays()} allLabels />
+				<BarChart bars={weekdayBars} label={m.stats_weekdays()} allLabels tone="blue" />
 			</section>
 		</div>
 
@@ -321,7 +321,11 @@
 				<ol class="decades">
 					{#each stats.decades as decade (decade.decade)}
 						{@const href = link({ to: 'works', filter: { decade: decade.decade } })}
-						<li class="card">
+						{@const cover = decade.best.find((work) => work.posterPath !== null)?.posterPath}
+						<li class="card glowing">
+							{#if cover}
+								<img class="glow" src={tmdbImage(cover, 'w92')} alt="" aria-hidden="true" />
+							{/if}
 							<div class="decade">
 								{#if href}
 									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built by the page from resolved routes -->
@@ -363,15 +367,23 @@
 			<div class="three">
 				<div class="card">
 					<h3>{m.stats_genres()}</h3>
-					<BarList rows={rows(stats.genres, 'genre')} label={m.stats_genres()} />
+					<BarList rows={rows(stats.genres, 'genre')} label={m.stats_genres()} tone="orange" />
 				</div>
 				<div class="card">
 					<h3>{m.stats_countries()}</h3>
-					<BarList rows={rows(stats.countries, 'country')} label={m.stats_countries()} />
+					<BarList
+						rows={rows(stats.countries, 'country')}
+						label={m.stats_countries()}
+						tone="blue"
+					/>
 				</div>
 				<div class="card">
 					<h3>{m.stats_languages()}</h3>
-					<BarList rows={rows(stats.languages, 'language')} label={m.stats_languages()} />
+					<BarList
+						rows={rows(stats.languages, 'language')}
+						label={m.stats_languages()}
+						tone="orange"
+					/>
 				</div>
 			</div>
 		</section>
@@ -423,7 +435,12 @@
 				<div class="studios card">
 					{#each [studioRows.slice(0, half), studioRows.slice(half)] as column, index (index)}
 						{#if column.length > 0}
-							<BarList rows={column} label={m.stats_studios()} scale={studioRows[0]?.value} />
+							<BarList
+								rows={column}
+								label={m.stats_studios()}
+								scale={studioRows[0]?.value}
+								tone="blue"
+							/>
 						{/if}
 					{/each}
 				</div>
@@ -691,6 +708,24 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	.glowing {
+		position: relative;
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	.glow {
+		position: absolute;
+		z-index: -1;
+		width: 100%;
+		height: 100%;
+		inset: 0;
+		object-fit: cover;
+		filter: blur(var(--stats-glow-blur)) saturate(1.4);
+		opacity: var(--stats-glow-opacity);
+		transform: scale(1.4);
 	}
 
 	.decade {

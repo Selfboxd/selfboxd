@@ -13,9 +13,11 @@
 		label: string;
 		/** Value of a full bar, the highest row when left out. */
 		scale?: number | undefined;
+		/** Accent colour of the bars. */
+		tone?: 'orange' | 'blue';
 	}
 
-	let { rows, label, scale }: Props = $props();
+	let { rows, label, scale, tone = 'blue' }: Props = $props();
 
 	const highest = $derived(scale ?? Math.max(1, ...rows.map((row) => row.value)));
 </script>
@@ -25,11 +27,17 @@
 	<span class="value">{row.display}</span>
 	<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
 		<rect width="100" height="4" rx="2" class="track" />
-		<rect width={Math.max(2, (row.value / highest) * 100)} height="4" rx="2" class="fill" />
+		<rect
+			width={Math.max(2, (row.value / highest) * 100)}
+			height="4"
+			rx="2"
+			class="fill"
+			fill-opacity={0.35 + 0.65 * Math.min(1, row.value / highest)}
+		/>
 	</svg>
 {/snippet}
 
-<ol class="list" aria-label={label}>
+<ol class="list {tone}" aria-label={label}>
 	{#each rows as row, index (index)}
 		<li>
 			{#if row.href}
@@ -84,9 +92,17 @@
 		fill: var(--color-stat-track);
 	}
 
+	.orange {
+		--tone: var(--color-stats-orange);
+	}
+
+	.blue {
+		--tone: var(--color-stats-blue);
+	}
+
 	.fill {
-		fill: var(--color-stat-bar);
-		transition: fill var(--duration-fast);
+		fill: var(--tone);
+		transition: fill-opacity var(--duration-fast);
 	}
 
 	a.row:hover {
@@ -94,6 +110,6 @@
 	}
 
 	a.row:hover .fill {
-		fill: var(--color-stat-bar-hover);
+		fill-opacity: 1;
 	}
 </style>
