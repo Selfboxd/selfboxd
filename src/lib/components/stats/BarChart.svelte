@@ -16,9 +16,11 @@
 		label: string;
 		/** Shows every label under the bars instead of a few. */
 		allLabels?: boolean;
+		/** Accent colour of the bars. */
+		tone?: 'orange' | 'blue';
 	}
 
-	let { bars, label, allLabels = false }: Props = $props();
+	let { bars, label, allLabels = false, tone = 'blue' }: Props = $props();
 
 	let active = $state<number | null>(null);
 
@@ -27,6 +29,12 @@
 	const heights = $derived(
 		bars.map((bar) => (bar.value <= 0 ? 1.5 : Math.max(4, (bar.value / highest) * 100)))
 	);
+	/** Strength of each bar, so that the busiest ones stand out. */
+	const strengths = $derived.by(() => {
+		const lowest = Math.min(...bars.map((bar) => bar.value));
+		const spread = Math.max(1, highest - lowest);
+		return bars.map((bar) => 0.35 + 0.65 * Math.max(0, (bar.value - lowest) / spread));
+	});
 	const ticks = $derived.by(() => {
 		if (allLabels || bars.length <= 12) return new Set(bars.map((_, index) => index));
 		const step = Math.ceil(bars.length / 7);
@@ -38,7 +46,7 @@
 	});
 </script>
 
-<div class="chart">
+<div class="chart {tone}">
 	<ol class="bars" aria-label={label}>
 		{#each bars as bar, index (index)}
 			<li
@@ -56,14 +64,26 @@
 						onblur={() => (active = null)}
 					>
 						<svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">
-							<rect x="0" y={100 - (heights[index] ?? 0)} width="10" height={heights[index]} />
+							<rect
+								x="0"
+								y={100 - (heights[index] ?? 0)}
+								width="10"
+								height={heights[index]}
+								fill-opacity={strengths[index]}
+							/>
 						</svg>
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{:else}
 					<span class="bar" role="img" aria-label={bar.tip}>
 						<svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">
-							<rect x="0" y={100 - (heights[index] ?? 0)} width="10" height={heights[index]} />
+							<rect
+								x="0"
+								y={100 - (heights[index] ?? 0)}
+								width="10"
+								height={heights[index]}
+								fill-opacity={strengths[index]}
+							/>
 						</svg>
 					</span>
 				{/if}
@@ -115,13 +135,21 @@
 		inset: 0;
 	}
 
+	.orange {
+		--tone: var(--color-stats-orange);
+	}
+
+	.blue {
+		--tone: var(--color-stats-blue);
+	}
+
 	rect {
-		fill: var(--color-stat-bar);
-		transition: fill var(--duration-fast);
+		fill: var(--tone);
+		transition: fill-opacity var(--duration-fast);
 	}
 
 	.active rect {
-		fill: var(--color-stat-bar-hover);
+		fill-opacity: 1;
 	}
 
 	a:focus-visible {
