@@ -272,7 +272,11 @@
 				<div class="group rating">
 					<p class="group-head">
 						<span>{m.log_rating()}</span>
-						<span class="note">{rating === null ? '' : ratingLabel(rating, scale)}</span>
+						<span class="note rating-note">
+							<span>{rating === null ? '' : ratingLabel(rating, scale)}</span>
+							<span class="reserve" aria-hidden="true">{ratingLabel(9, scale)}</span>
+							<span class="reserve" aria-hidden="true">{ratingLabel(10, scale)}</span>
+						</span>
 					</p>
 					<RatingInput bind:value={rating} {scale} mode="field" />
 				</div>
@@ -491,6 +495,19 @@
 	.note {
 		color: var(--color-text-panel);
 		font-size: var(--font-size-control);
+	}
+
+	.rating-note {
+		display: grid;
+		justify-items: end;
+	}
+
+	.rating-note > * {
+		grid-area: 1 / 1;
+	}
+
+	.reserve {
+		visibility: hidden;
 	}
 
 	.tags {
