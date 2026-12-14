@@ -714,5 +714,12 @@
 	"letterboxd_rating_count": "{count} 条评分",
 	"letterboxd_review_by": "影评：",
 	"tmdb_reviews": "TMDB 上的影评",
-	"tmdb_reviews_more": "在 TMDB 上查看更多"
+	"tmdb_reviews_more": "在 TMDB 上查看更多",
+	"list_add_films": "添加影片...",
+	"list_add_dialog_title": "添加到片单",
+	"list_add_person_hint": "添加其全部影片",
+	"list_added_work": "已将 {title} 添加到片单。",
+	"list_added_person": "已将 {name} 的影片添加到片单。",
+	"log_search_placeholder_people": "搜索影片、剧集或影人...",
+	"list_empty_edit": "此片单还没有影片。"
 }

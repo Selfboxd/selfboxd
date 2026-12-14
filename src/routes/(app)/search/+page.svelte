@@ -564,9 +564,14 @@
 	}
 
 	.alternative {
+		display: -webkit-box;
+		overflow: hidden;
 		color: var(--color-text-muted);
 		font-size: var(--font-size-control);
 		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 
 	.directed {

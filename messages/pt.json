@@ -714,5 +714,12 @@
 	"letterboxd_rating_count": "{count} notas",
 	"letterboxd_review_by": "Crítica de",
 	"tmdb_reviews": "Críticas no TMDB",
-	"tmdb_reviews_more": "Mais no TMDB"
+	"tmdb_reviews_more": "Mais no TMDB",
+	"list_add_films": "Adicionar filmes...",
+	"list_add_dialog_title": "Adicionar à lista",
+	"list_add_person_hint": "Adicionar todos os filmes",
+	"list_added_work": "{title} foi adicionado à lista.",
+	"list_added_person": "Os filmes de {name} foram adicionados à lista.",
+	"log_search_placeholder_people": "Procurar um filme, uma série ou uma pessoa...",
+	"list_empty_edit": "Esta lista ainda não tem filmes."
 }

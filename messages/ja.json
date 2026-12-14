@@ -714,5 +714,12 @@
 	"letterboxd_rating_count": "{count} 件の評価",
 	"letterboxd_review_by": "レビュー：",
 	"tmdb_reviews": "TMDB のレビュー",
-	"tmdb_reviews_more": "TMDB で見る"
+	"tmdb_reviews_more": "TMDB で見る",
+	"list_add_films": "作品を追加...",
+	"list_add_dialog_title": "リストに追加",
+	"list_add_person_hint": "全作品を追加",
+	"list_added_work": "{title} をリストに追加しました。",
+	"list_added_person": "{name} の作品をリストに追加しました。",
+	"log_search_placeholder_people": "映画、シリーズ、人物を検索...",
+	"list_empty_edit": "このリストにはまだ作品がありません。"
 }

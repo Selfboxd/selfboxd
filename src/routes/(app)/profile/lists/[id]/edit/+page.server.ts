@@ -4,7 +4,11 @@ import { formText } from '#lib/server/auth/forms.js';
 import { requireUser } from '#lib/server/auth/guards.js';
 import { getDatabase } from '#lib/server/db/index.js';
 import { parseId, parseListForm } from '#lib/server/library/forms.js';
+import { addWorksToList } from '#lib/server/library/list-page.js';
+import { personWorks } from '#lib/server/library/person-page.js';
+import { filmIdPattern, resolveWork } from '#lib/server/library/resolve.js';
 import {
+	appendToList,
 	deleteList,
 	getList,
 	removeListItem,
@@ -45,6 +49,26 @@ export const actions: Actions = {
 		const { user } = requireUser(locals);
 		if (!deleteList(getDatabase(), user.id, listId(params))) return notFound();
 		redirect(303, '/profile/lists');
+	},
+
+	add: async ({ locals, request, params }: ListEvent) => {
+		const { user } = requireUser(locals);
+		const form = await request.formData();
+		const kind = formText(form, 'kind');
+		if (kind !== 'film' && kind !== 'series')
+			return fail(400, { error: 'invalid_request' as const });
+		const work = await resolveWork(kind, formText(form, 'workId'));
+		if (!appendToList(getDatabase(), user.id, listId(params), [work.id])) return notFound();
+		return { saved: false, added: { work: work.title } };
+	},
+
+	addPerson: async ({ locals, request, params }: ListEvent) => {
+		const { user } = requireUser(locals);
+		const raw = formText(await request.formData(), 'personId');
+		if (!filmIdPattern.test(raw)) return fail(400, { error: 'invalid_request' as const });
+		const person = await personWorks(user.id, Number(raw), new URLSearchParams());
+		if (!addWorksToList(user.id, listId(params), person.works)) return notFound();
+		return { saved: false, added: { person: person.person } };
 	},
 
 	remove: async ({ locals, request, params }: ListEvent) => {

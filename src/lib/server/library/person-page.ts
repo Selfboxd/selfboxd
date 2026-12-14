@@ -96,11 +96,12 @@ export async function personWorks(
 	userId: number,
 	id: number,
 	params: URLSearchParams
-): Promise<{ name: string; works: WorkInput[] }> {
+): Promise<{ name: string; person: string; works: WorkInput[] }> {
 	const loaded = await loadPerson(userId, id, params);
 	if (loaded.state !== 'ready') error(502);
 	return {
 		name: `${loaded.person.name} - ${roleName(loaded.options.role)}`,
+		person: loaded.person.name,
 		works: loaded.works.slice(0, listActionMax).map((work) => workInput(work))
 	};
 }

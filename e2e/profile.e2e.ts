@@ -171,8 +171,14 @@ test.describe('profile', () => {
 		await expect(page.getByRole('heading', { name: 'Recent reviews' })).toBeVisible();
 		await expect(page.getByText('Tears in rain.')).toBeVisible();
 		const ratings = page.getByRole('list', { name: 'Ratings' });
-		await ratings.getByRole('button', { name: '5 out of 5 stars: 1' }).hover();
+		const bar = ratings.getByRole('link', { name: '5 out of 5 stars: 1' });
+		await bar.hover();
 		await expect(ratings.getByText('ratings (100%)')).toBeVisible();
+		await expect(bar).toHaveAttribute('href', '/watched?rating=10');
+		await expect(stats.getByRole('link', { name: '1' }).first()).toHaveAttribute(
+			'href',
+			'/watched'
+		);
 		await expect(page.getByRole('link', { name: 'Rainy nights' })).toBeVisible();
 		await expect(page.getByText('You watched Blade Runner')).toBeVisible();
 		await expect(page.getByRole('link', { name: 'cinema', exact: true })).toHaveCount(0);

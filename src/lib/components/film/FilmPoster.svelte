@@ -164,4 +164,9 @@
 		font-size: var(--font-size-small);
 		text-align: center;
 	}
+
+	.tiny .placeholder {
+		overflow: hidden;
+		font-size: 0;
+	}
 </style>

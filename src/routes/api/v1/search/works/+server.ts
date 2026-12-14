@@ -1,4 +1,4 @@
-import type { WorkSearchResult } from '#lib/catalog/search.js';
+import type { PersonSearchResult, WorkSearchResult } from '#lib/catalog/search.js';
 import { apiError, apiJson } from '#lib/server/api/responses.js';
 import { getTmdbContext } from '#lib/server/tmdb/index.js';
 import { requestLanguage } from '#lib/server/tmdb/page.js';
@@ -23,5 +23,7 @@ export const GET: RequestHandler = async ({ url }) => {
 	if (!result.ok) return apiError(tmdbErrorStatus(result.error), result.error);
 	const { results, ...pages } = result.value;
 	const works = results.filter((entry): entry is WorkSearchResult => entry.kind !== 'person');
-	return apiJson({ ...pages, works });
+	if (url.searchParams.get('people') !== '1') return apiJson({ ...pages, works });
+	const people = results.filter((entry): entry is PersonSearchResult => entry.kind === 'person');
+	return apiJson({ ...pages, works, people });
 };

@@ -168,6 +168,27 @@ test.describe('lists', () => {
 		await expect(page.locator('a[href="/film/78"]')).toHaveCount(0);
 	});
 
+	test('adds a film and every film of a person while editing', async ({ page }) => {
+		const path = await createList(page, 'Scott');
+		await page.goto(`${path}/edit`);
+		await expect(page.getByText('This list has no film yet.')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Add films...' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Add to the list' });
+		await dialog.getByRole('searchbox').fill('2049');
+		await dialog.getByRole('button', { name: /Blade Runner 2049/ }).click();
+		await expect(page.getByText('Blade Runner 2049 was added to the list.')).toBeVisible();
+		const rows = page.getByRole('main').getByRole('listitem');
+		await expect(rows).toHaveCount(1);
+
+		await page.getByRole('button', { name: 'Add films...' }).click();
+		await dialog.getByRole('searchbox').fill('ridley');
+		await dialog.getByRole('button', { name: /Ridley Scott.*Add all their films/ }).click();
+		await expect(page.getByText('The films of Ridley Scott were added to the list.')).toBeVisible();
+		await expect(rows).toHaveCount(2);
+		await expect(rows.nth(1)).toContainText('Blade Runner');
+	});
+
 	test('refuses a forged order', async ({ page, baseURL }) => {
 		const path = await createList(page, 'Forged');
 		await addFilm(page, 78, 'Forged');
