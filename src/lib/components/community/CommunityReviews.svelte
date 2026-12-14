@@ -16,8 +16,6 @@
 
 {#if community.status === 'loading'}
 	<p class="quiet" role="status">{m.letterboxd_loading()}</p>
-{:else if community.status === 'paused'}
-	<p class="quiet">{m.letterboxd_paused()}</p>
 {:else if community.status === 'unavailable'}
 	<p class="quiet">{m.letterboxd_unavailable()}</p>
 {:else if found}

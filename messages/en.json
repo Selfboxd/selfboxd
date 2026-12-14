@@ -707,7 +707,6 @@
 	"letterboxd_more": "More on Letterboxd",
 	"letterboxd_loading": "Asking Letterboxd…",
 	"letterboxd_unavailable": "Letterboxd could not be read right now.",
-	"letterboxd_paused": "Letterboxd asked to slow down; it will be read again in a while.",
 	"letterboxd_none": "No reviews yet.",
 	"letterboxd_likes": "{count} likes",
 	"letterboxd_spoilers": "Contains spoilers. Show it",

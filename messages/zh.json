@@ -707,7 +707,6 @@
 	"letterboxd_more": "在 Letterboxd 上查看更多",
 	"letterboxd_loading": "正在请求 Letterboxd…",
 	"letterboxd_unavailable": "暂时无法读取 Letterboxd。",
-	"letterboxd_paused": "Letterboxd 要求放慢请求，稍后会再次读取。",
 	"letterboxd_none": "暂无影评。",
 	"letterboxd_likes": "{count} 个赞",
 	"letterboxd_spoilers": "含剧透。显示",
