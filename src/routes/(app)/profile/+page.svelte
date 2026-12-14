@@ -23,10 +23,18 @@
 	const longBio = $derived(isLongBio(data.profile.bio));
 	const ratedCount = $derived(data.histogram.reduce((sum, count) => sum + count, 0));
 	const stats = $derived([
-		{ value: data.stats.films, label: m.profile_stat_films() },
-		{ value: data.stats.series, label: m.profile_stat_series() },
-		{ value: data.stats.thisYear, label: m.profile_stat_this_year() },
-		{ value: data.stats.lists, label: m.nav_lists() }
+		{ value: data.stats.films, label: m.profile_stat_films(), href: resolve('/(app)/watched') },
+		{
+			value: data.stats.series,
+			label: m.profile_stat_series(),
+			href: resolve('/(app)/watched/series')
+		},
+		{
+			value: data.stats.thisYear,
+			label: m.profile_stat_this_year(),
+			href: `${resolve('/(app)/diary')}?year=${String(new Date().getFullYear())}`
+		},
+		{ value: data.stats.lists, label: m.nav_lists(), href: resolve('/(app)/profile/lists') }
 	]);
 
 	const monthFormat = $derived(
@@ -74,7 +82,8 @@
 		<dl>
 			{#each stats as stat (stat.label)}
 				<div>
-					<dd>{stat.value}</dd>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
+					<dd><a href={stat.href}>{stat.value}</a></dd>
 					<dt>{stat.label}</dt>
 				</div>
 			{/each}
@@ -208,7 +217,11 @@
 				<a href={resolve('/(app)/watched')}>{String(ratedCount)}</a>
 			</h2>
 			{#if ratedCount > 0}
-				<RatingHistogram counts={data.histogram} {scale} />
+				<RatingHistogram
+					counts={data.histogram}
+					{scale}
+					href={(rating) => `${resolve('/(app)/watched')}?rating=${String(rating)}`}
+				/>
 			{:else}
 				<p class="none">{m.profile_ratings_empty()}</p>
 			{/if}
@@ -339,6 +352,7 @@
 	}
 
 	dl div {
+		position: relative;
 		padding: 0 var(--space-3);
 		border-inline-start: 1px solid var(--color-border);
 		text-align: center;
@@ -360,6 +374,20 @@
 		font-size: var(--font-size-heading);
 		font-weight: 900;
 		line-height: 1.1;
+	}
+
+	dd a {
+		color: inherit;
+	}
+
+	dd a::after {
+		position: absolute;
+		inset: 0;
+		content: '';
+	}
+
+	dl div:hover dt {
+		color: var(--color-heading);
 	}
 
 	dt {

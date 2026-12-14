@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { WorkSearchResult } from '#lib/catalog/search.js';
+	import type { PersonSearchResult, WorkSearchResult } from '#lib/catalog/search.js';
 	import FilmPoster from '#lib/components/film/FilmPoster.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PersonPhoto from '#lib/components/PersonPhoto.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	interface Props {
@@ -14,9 +15,14 @@
 		kind?: 'all' | 'film' | 'series';
 		/** Receives the work chosen among the results; the dialog closes first. */
 		onpick: (work: WorkSearchResult) => void;
+		/** Receives a person chosen among the results; people are only listed when this is set. */
+		onpickperson?: (person: PersonSearchResult) => void;
 	}
 
-	let { open = $bindable(), title, kind = 'film', onpick }: Props = $props();
+	let { open = $bindable(), title, kind = 'film', onpick, onpickperson }: Props = $props();
+
+	/** People listed at most, above the works. */
+	const peopleMax = 3;
 
 	const labels = {
 		all: m.log_search_field,
@@ -36,6 +42,7 @@
 	let dialog: HTMLDialogElement | undefined = $state();
 	let query = $state('');
 	let works = $state<WorkSearchResult[]>([]);
+	let people = $state<PersonSearchResult[]>([]);
 	let status = $state<'idle' | 'loading' | 'done' | 'failed'>('idle');
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,6 +54,7 @@
 		if (!open || !dialog || dialog.open) return;
 		query = '';
 		works = [];
+		people = [];
 		status = 'idle';
 		dialog.showModal();
 	});
@@ -54,7 +62,11 @@
 	async function search(text: string) {
 		const request = ++latestRequest;
 		try {
-			const parameters = new URLSearchParams({ q: text, kind });
+			const parameters = new URLSearchParams({
+				q: text,
+				kind,
+				...(onpickperson ? { people: '1' } : {})
+			});
 			const address = `${resolve('/api/v1/search/works')}?${parameters.toString()}`;
 			const response = await fetch(address);
 			if (request !== latestRequest) return;
@@ -62,9 +74,13 @@
 				status = 'failed';
 				return;
 			}
-			const body = (await response.json()) as { works: WorkSearchResult[] };
+			const body = (await response.json()) as {
+				works: WorkSearchResult[];
+				people?: PersonSearchResult[];
+			};
 			if (request !== latestRequest) return;
 			works = body.works;
+			people = (body.people ?? []).slice(0, peopleMax);
 			status = 'done';
 		} catch {
 			if (request === latestRequest) status = 'failed';
@@ -77,6 +93,7 @@
 		if (!text) {
 			latestRequest++;
 			works = [];
+			people = [];
 			status = 'idle';
 			return;
 		}
@@ -87,6 +104,11 @@
 	function pick(work: WorkSearchResult) {
 		dialog?.close();
 		onpick(work);
+	}
+
+	function pickPerson(person: PersonSearchResult) {
+		dialog?.close();
+		onpickperson?.(person);
 	}
 </script>
 
@@ -107,17 +129,38 @@
 		<input
 			id="{id}-query"
 			type="search"
-			placeholder={placeholders[kind]()}
+			placeholder={onpickperson ? m.log_search_placeholder_people() : placeholders[kind]()}
 			autocomplete="off"
 			bind:value={query}
 			oninput={schedule}
 		/>
 		{#if status === 'failed'}
 			<p class="status">{m.log_search_failed()}</p>
-		{:else if status === 'done' && works.length === 0}
+		{:else if status === 'done' && works.length === 0 && people.length === 0}
 			<p class="status">{m.log_search_empty()}</p>
-		{:else if works.length > 0}
+		{:else if works.length > 0 || people.length > 0}
 			<ul>
+				{#each people as person (person.id)}
+					<li>
+						<button
+							type="button"
+							onclick={() => {
+								pickPerson(person);
+							}}
+						>
+							<span class="photo">
+								<PersonPhoto path={person.profilePath} name={person.name} size="w92" />
+							</span>
+							<span class="text">
+								<span class="title">{person.name}</span>
+								<span class="badge">{m.list_add_person_hint()}</span>
+								{#if person.knownFor.length > 0}
+									<span class="directors">{person.knownFor.join(', ')}</span>
+								{/if}
+							</span>
+						</button>
+					</li>
+				{/each}
 				{#each works as work (`${work.kind}:${String(work.id)}`)}
 					<li>
 						<button
@@ -245,6 +288,15 @@
 	li button:hover,
 	li button:focus-visible {
 		background: var(--color-secondary);
+	}
+
+	.photo {
+		display: block;
+		overflow: hidden;
+		flex-shrink: 0;
+		width: var(--poster-tiny);
+		aspect-ratio: 1;
+		border-radius: 50%;
 	}
 
 	.title {

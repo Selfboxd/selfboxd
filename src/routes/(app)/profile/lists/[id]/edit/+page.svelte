@@ -3,11 +3,13 @@
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import { listNoteMaxLength, type ListItem } from '#lib/catalog/library.js';
+	import type { PersonSearchResult, WorkSearchResult } from '#lib/catalog/search.js';
 	import FilmPoster from '#lib/components/film/FilmPoster.svelte';
 	import FormError from '#lib/components/FormError.svelte';
 	import FormNotice from '#lib/components/FormNotice.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ListForm from '#lib/components/library/ListForm.svelte';
+	import WorkSearchDialog from '#lib/components/library/WorkSearchDialog.svelte';
 	import { errorMessage } from '#lib/i18n/errors.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
@@ -19,6 +21,29 @@
 	let items: ListItem[] = $derived(data.list.items);
 	let dragged = $state<number | null>(null);
 	let orderForm: HTMLFormElement | undefined = $state();
+
+	let searching = $state(false);
+	let picked = $state<{ action: 'add' | 'addPerson'; kind: string; id: string } | null>(null);
+	let addForm: HTMLFormElement | undefined = $state();
+
+	const added = $derived.by(() => {
+		if (!form || !('added' in form)) return null;
+		return 'work' in form.added
+			? m.list_added_work({ title: form.added.work })
+			: m.list_added_person({ name: form.added.person });
+	});
+
+	async function pick(work: WorkSearchResult) {
+		picked = { action: 'add', kind: work.kind, id: String(work.id) };
+		await tick();
+		addForm?.requestSubmit();
+	}
+
+	async function pickPerson(person: PersonSearchResult) {
+		picked = { action: 'addPerson', kind: '', id: String(person.id) };
+		await tick();
+		addForm?.requestSubmit();
+	}
 
 	const order = $derived(items.map((item) => item.work.id).join(','));
 
@@ -77,9 +102,20 @@
 
 <div class="split">
 	<div class="items">
-		<h2 class="section-title">{list.name}</h2>
+		<header class="head">
+			<h2 class="section-title">{list.name}</h2>
+			<button class="button button-secondary" type="button" onclick={() => (searching = true)}>
+				{m.list_add_films()}
+			</button>
+		</header>
+		<form method="POST" action="?/{picked?.action ?? 'add'}" bind:this={addForm} use:enhance>
+			<input type="hidden" name="kind" value={picked?.kind ?? ''} />
+			<input type="hidden" name="workId" value={picked?.id ?? ''} />
+			<input type="hidden" name="personId" value={picked?.id ?? ''} />
+		</form>
+		{#if added}<FormNotice message={added} />{/if}
 		{#if items.length === 0}
-			<p>{m.list_empty()}</p>
+			<p class="hint">{m.list_empty_edit()}</p>
 		{:else}
 			<p class="hint">{m.list_reorder_hint()}</p>
 			<form method="POST" action="?/reorder" bind:this={orderForm} use:enhance>
@@ -157,16 +193,29 @@
 				<FormNotice message={m.list_saved()} />
 			{/if}
 			<ListForm initial={list} knownTags={data.knownTags} />
-			<button class="button button-primary">{m.log_save()}</button>
+			<div class="buttons">
+				<button class="button button-primary">{m.log_save()}</button>
+				<a
+					class="button button-secondary"
+					href={resolve('/(app)/profile/lists/[id]', { id: String(list.id) })}
+				>
+					{m.list_back()}
+				</a>
+			</div>
 		</form>
-		<a class="back" href={resolve('/(app)/profile/lists/[id]', { id: String(list.id) })}>
-			{m.list_back()}
-		</a>
 		<form method="POST" action="?/delete" onsubmit={confirmDeletion}>
 			<button class="button button-danger">{m.list_delete()}</button>
 		</form>
 	</aside>
 </div>
+
+<WorkSearchDialog
+	bind:open={searching}
+	title={m.list_add_dialog_title()}
+	kind="all"
+	onpick={(work: WorkSearchResult) => void pick(work)}
+	onpickperson={(person: PersonSearchResult) => void pickPerson(person)}
+/>
 
 <style>
 	.split {
@@ -178,6 +227,24 @@
 		flex-direction: column;
 		gap: var(--space-6);
 		align-items: flex-start;
+	}
+
+	.head {
+		display: flex;
+		gap: var(--space-4);
+		align-items: flex-end;
+		margin-bottom: var(--space-3);
+	}
+
+	.head .section-title {
+		flex: 1;
+		margin: 0;
+	}
+
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 
 	ol {

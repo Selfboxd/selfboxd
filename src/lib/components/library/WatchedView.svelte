@@ -97,20 +97,6 @@
 
 	const menus = $derived.by((): FilterMenu[] => [
 		{
-			label: m.watched_show(),
-			icon: 'eye',
-			entries: [
-				entry(m.watched_show_all(), { liked: false }, !options.liked),
-				entry(m.watched_show_liked(), { liked: true }, options.liked)
-			]
-		},
-		{
-			label: `${m.list_sort_by()} ${sortLabels[options.sort]()}`,
-			entries: watchedSorts.map((sort) =>
-				entry(sortLabels[sort](), { sort }, options.sort === sort)
-			)
-		},
-		{
 			label:
 				options.rating === null
 					? m.diary_column_rating()
@@ -123,6 +109,29 @@
 			],
 			after: rangePicker
 		},
+		{
+			label:
+				options.decade === null
+					? m.list_decade()
+					: m.browse_decade({ decade: String(options.decade) }),
+			entries: [
+				entry(m.list_any_decade(), { decade: null }, options.decade === null),
+				...decades.map((decade) =>
+					entry(m.browse_decade({ decade: String(decade) }), { decade }, options.decade === decade)
+				)
+			]
+		},
+		...(genres.length > 0
+			? [
+					{
+						label: options.genre ?? m.list_genre(),
+						entries: [
+							entry(m.list_any_genre(), { genre: null }, options.genre === null),
+							...genres.map((genre) => entry(genre, { genre }, options.genre === genre))
+						]
+					}
+				]
+			: []),
 		...(services.length > 0
 			? [
 					{
@@ -136,27 +145,18 @@
 					}
 				]
 			: []),
-		...(genres.length > 0
-			? [
-					{
-						label: options.genre ?? m.list_genre(),
-						entries: [
-							entry(m.list_any_genre(), { genre: null }, options.genre === null),
-							...genres.map((genre) => entry(genre, { genre }, options.genre === genre))
-						]
-					}
-				]
-			: []),
 		{
-			label:
-				options.decade === null
-					? m.list_decade()
-					: m.browse_decade({ decade: String(options.decade) }),
+			label: `${m.list_sort_by()} ${sortLabels[options.sort]()}`,
+			entries: watchedSorts.map((sort) =>
+				entry(sortLabels[sort](), { sort }, options.sort === sort)
+			)
+		},
+		{
+			label: m.watched_show(),
+			icon: 'eye',
 			entries: [
-				entry(m.list_any_decade(), { decade: null }, options.decade === null),
-				...decades.map((decade) =>
-					entry(m.browse_decade({ decade: String(decade) }), { decade }, options.decade === decade)
-				)
+				entry(m.watched_show_all(), { liked: false }, !options.liked),
+				entry(m.watched_show_liked(), { liked: true }, options.liked)
 			]
 		}
 	]);

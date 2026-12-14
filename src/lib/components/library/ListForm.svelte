@@ -48,6 +48,7 @@
 		bind:value={tags}
 		suggestions={knownTags}
 		placeholder={m.log_tags_placeholder()}
+		tone="dark"
 	/>
 	<p class="field-hint">{m.list_tags_hint()}</p>
 </div>

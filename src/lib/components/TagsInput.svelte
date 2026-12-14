@@ -12,9 +12,18 @@
 		/** Tags already used, offered while typing. */
 		suggestions?: string[];
 		placeholder?: string;
+		/** `dark` matches the fields of a page, `light` those of a dialog. */
+		tone?: 'light' | 'dark';
 	}
 
-	let { id, name, value = $bindable(), suggestions = [], placeholder = '' }: Props = $props();
+	let {
+		id,
+		name,
+		value = $bindable(),
+		suggestions = [],
+		placeholder = '',
+		tone = 'light'
+	}: Props = $props();
 
 	/** Number of suggestions listed at most. */
 	const suggestionMax = 6;
@@ -91,7 +100,7 @@
 <div class="tags">
 	<input type="hidden" {name} value={value.join(', ')} />
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div class="box" onclick={() => input?.focus()}>
+	<div class="box {tone}" onclick={() => input?.focus()}>
 		{#each value as tag (tag)}
 			<span class="chip">
 				{tag}
@@ -166,6 +175,20 @@
 
 	.box:focus-within {
 		background: var(--color-input-focus);
+	}
+
+	.box.dark:not(:focus-within) {
+		background: var(--color-input);
+		box-shadow: var(--shadow-input);
+	}
+
+	.dark:not(:focus-within) input {
+		color: var(--color-input-text);
+	}
+
+	.dark:not(:focus-within) input::placeholder {
+		color: var(--color-input-text);
+		opacity: 0.6;
 	}
 
 	.chip {

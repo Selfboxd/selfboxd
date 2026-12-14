@@ -10,9 +10,11 @@
 		/** Number of works for each rating, from the lowest rating to the highest. */
 		counts: number[];
 		scale: RatingScale;
+		/** Page listing the works of a rating, when the bars open one. */
+		href?: (rating: number) => string;
 	}
 
-	let { counts, scale }: Props = $props();
+	let { counts, scale, href }: Props = $props();
 
 	const barWidth = 8;
 	const barGap = 1;
@@ -38,6 +40,10 @@
 			};
 		})
 	);
+
+	function label(bar: { rating: number; count: number }): string {
+		return m.histogram_bar({ rating: ratingLabel(bar.rating, scale), count: bar.count });
+	}
 </script>
 
 <div class="histogram">
@@ -61,17 +67,29 @@
 		<ul class="columns" aria-label={m.profile_ratings()}>
 			{#each bars as bar (bar.index)}
 				<li>
-					<button
-						type="button"
-						aria-label={m.histogram_bar({
-							rating: ratingLabel(bar.rating, scale),
-							count: bar.count
-						})}
-						onmouseenter={() => (active = bar.index)}
-						onmouseleave={() => (active = null)}
-						onfocus={() => (active = bar.index)}
-						onblur={() => (active = null)}
-					></button>
+					{#if href}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- built by the page from resolved routes -->
+						<a
+							class="bar"
+							href={href(bar.rating)}
+							aria-label={label(bar)}
+							onmouseenter={() => (active = bar.index)}
+							onmouseleave={() => (active = null)}
+							onfocus={() => (active = bar.index)}
+							onblur={() => (active = null)}
+						></a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{:else}
+						<button
+							class="bar"
+							type="button"
+							aria-label={label(bar)}
+							onmouseenter={() => (active = bar.index)}
+							onmouseleave={() => (active = null)}
+							onfocus={() => (active = bar.index)}
+							onblur={() => (active = null)}
+						></button>
+					{/if}
 					{#if active === bar.index}
 						<span class="tip" aria-hidden="true" in:fade={{ delay: 380, duration: 160 }}>
 							<strong>{bar.count}</strong>
@@ -148,17 +166,20 @@
 		position: relative;
 	}
 
-	.columns button {
+	.bar {
 		display: block;
 		width: 100%;
 		height: 100%;
 		padding: 0;
 		border: 0;
 		background: none;
+	}
+
+	button.bar {
 		cursor: default;
 	}
 
-	.columns button:focus-visible {
+	.bar:focus-visible {
 		outline: 1px solid var(--color-focus);
 	}
 
