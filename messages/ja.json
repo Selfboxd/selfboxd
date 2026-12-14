@@ -707,7 +707,6 @@
 	"letterboxd_more": "Letterboxd で見る",
 	"letterboxd_loading": "Letterboxd に問い合わせ中…",
 	"letterboxd_unavailable": "現在 Letterboxd を読み込めません。",
-	"letterboxd_paused": "Letterboxd から間隔を空けるよう求められました。しばらくしてから再取得します。",
 	"letterboxd_none": "まだレビューはありません。",
 	"letterboxd_likes": "{count} いいね",
 	"letterboxd_spoilers": "ネタバレを含みます。表示する",
