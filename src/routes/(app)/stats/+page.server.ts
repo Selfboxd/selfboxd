@@ -9,6 +9,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const yearValue = url.searchParams.get('year');
 	const kindValue = url.searchParams.get('kind');
 	const kind = kindValue === 'film' || kindValue === 'series' ? kindValue : null;
-	const year = yearValue !== null && /^\d{4}$/.test(yearValue) ? Number(yearValue) : null;
+	const year =
+		yearValue === null
+			? new Date().getFullYear()
+			: /^\d{4}$/.test(yearValue)
+				? Number(yearValue)
+				: null;
 	return { ...(await loadStats(getDatabase(), getTmdbContext(), user.id, { year, kind })), kind };
 };

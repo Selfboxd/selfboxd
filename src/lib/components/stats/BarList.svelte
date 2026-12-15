@@ -25,14 +25,14 @@
 {#snippet line(row: Row)}
 	<span class="name">{row.name}</span>
 	<span class="value">{row.display}</span>
-	<svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
-		<rect width="100" height="4" rx="2" class="track" />
-		<rect
-			width={Math.max(2, (row.value / highest) * 100)}
-			height="4"
-			rx="2"
+	<svg viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true">
+		<line
 			class="fill"
-			fill-opacity={0.35 + 0.65 * Math.min(1, row.value / highest)}
+			x1="0"
+			y1="1"
+			x2={Math.max(1, (row.value / highest) * 100)}
+			y2="1"
+			stroke-opacity={0.35 + 0.65 * Math.min(1, row.value / highest)}
 		/>
 	</svg>
 {/snippet}
@@ -83,13 +83,12 @@
 
 	svg {
 		display: block;
+		overflow: hidden;
 		grid-column: 1 / -1;
 		width: 100%;
-		height: 4px;
-	}
-
-	.track {
-		fill: var(--color-stat-track);
+		height: var(--stats-line-height);
+		border-radius: var(--stats-line-height);
+		background: var(--color-stat-track);
 	}
 
 	.orange {
@@ -101,8 +100,11 @@
 	}
 
 	.fill {
-		fill: var(--tone);
-		transition: fill-opacity var(--duration-fast);
+		stroke: var(--tone);
+		stroke-linecap: round;
+		stroke-width: var(--stats-line-height);
+		transition: stroke-opacity var(--duration-fast);
+		vector-effect: non-scaling-stroke;
 	}
 
 	a.row:hover {
@@ -110,6 +112,6 @@
 	}
 
 	a.row:hover .fill {
-		fill-opacity: 1;
+		stroke-opacity: 1;
 	}
 </style>

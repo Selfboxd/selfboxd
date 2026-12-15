@@ -135,4 +135,13 @@ describe('computeStats', () => {
 		expect(stats.releases).toEqual([]);
 		expect(stats.totals.streakStart).toBeNull();
 	});
+
+	it('counts the diary of a year by week and leaves all time to the years', () => {
+		const diary = [entry(0, '2026-01-01'), entry(0, '2026-01-07'), entry(1, '2026-12-31')];
+		const year = computeStats(works, diary, { year: 2026, kind: null });
+		expect(year.weeks).toHaveLength(53);
+		expect(year.weeks[0]).toBe(2);
+		expect(year.weeks[52]).toBe(1);
+		expect(computeStats(works, diary, { year: null, kind: null }).weeks).toEqual([]);
+	});
 });

@@ -35,6 +35,20 @@ test.describe('stats', () => {
 		await expect(main.getByRole('list', { name: 'Genres' })).toContainText('Science Fiction');
 
 		const periods = main.getByRole('navigation', { name: 'Period' });
+		const thisYear = String(new Date().getFullYear());
+		await logFilm(page, `${thisYear}-01-02`, '3 out of 5 stars');
+		await page.goto('/stats');
+		await expect(periods.getByRole('link', { name: thisYear, exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		await expect(main.getByRole('list', { name: 'Watched each week' })).toBeVisible();
+		await periods.getByRole('link', { name: 'All time' }).click();
+		await expect(page).toHaveURL('/stats?year=all');
+		await expect(
+			main.getByRole('list', { name: 'Watched each year' }).getByRole('link', { name: /2025/ })
+		).toHaveAttribute('href', '/diary?year=2025');
+
 		const kinds = main.getByRole('navigation', { name: 'What to count' });
 		await periods.getByRole('link', { name: '2025', exact: true }).click();
 		await expect(page).toHaveURL('/stats?year=2025');

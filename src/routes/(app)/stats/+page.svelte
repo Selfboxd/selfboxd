@@ -11,7 +11,7 @@
 
 	function address(year: number | null, kind: string | null): string {
 		const query = new URLSearchParams({
-			...(year === null ? {} : { year: String(year) }),
+			year: year === null ? 'all' : String(year),
 			...(kind === null ? {} : { kind })
 		}).toString();
 		return `${resolve('/(app)/stats')}${query ? `?${query}` : ''}`;
@@ -79,7 +79,6 @@
 	subtitle={data.year === null ? m.stats_subtitle_all({ name }) : m.stats_subtitle_year({ name })}
 	{periods}
 	{kinds}
-	yearly={data.year !== null}
 	year={data.year}
 	{link}
 />

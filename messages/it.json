@@ -667,7 +667,6 @@
 	"stats_by_year": "Per anno",
 	"stats_tab_releases": "Uscite",
 	"stats_tab_ratings": "Voti",
-	"stats_tab_diary": "Diario",
 	"stats_ratings": "Voti",
 	"stats_weekdays": "Giorni della settimana",
 	"stats_decades": "Decenni più votati",
@@ -720,5 +719,7 @@
 	"list_added_work": "{title} è stato aggiunto alla lista.",
 	"list_added_person": "I film di {name} sono stati aggiunti alla lista.",
 	"log_search_placeholder_people": "Cerca un film, una serie o una persona...",
-	"list_empty_edit": "Questa lista non contiene ancora film."
+	"list_empty_edit": "Questa lista non contiene ancora film.",
+	"stats_weekly": "Visti ogni settimana",
+	"stats_yearly": "Visti ogni anno"
 }

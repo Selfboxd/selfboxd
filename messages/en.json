@@ -667,7 +667,6 @@
 	"stats_by_year": "By year",
 	"stats_tab_releases": "Releases",
 	"stats_tab_ratings": "Ratings",
-	"stats_tab_diary": "Diary",
 	"stats_ratings": "Ratings",
 	"stats_weekdays": "Days of the week",
 	"stats_decades": "Highest rated decades",
@@ -720,5 +719,7 @@
 	"list_added_work": "{title} was added to the list.",
 	"list_added_person": "The films of {name} were added to the list.",
 	"log_search_placeholder_people": "Search for a film, a series or a person...",
-	"list_empty_edit": "This list has no film yet."
+	"list_empty_edit": "This list has no film yet.",
+	"stats_weekly": "Watched each week",
+	"stats_yearly": "Watched each year"
 }

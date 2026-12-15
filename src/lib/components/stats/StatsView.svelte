@@ -23,17 +23,15 @@
 		subtitle: string;
 		periods: Choice[];
 		kinds: Choice[];
-		/** Whether the period is one year, which counts the diary by month. */
-		yearly: boolean;
 		/** The year of the period, which the diary links narrow to. */
 		year: number | null;
 		/** Address of a part of the statistics, `null` where the page has none. */
 		link: (target: StatsTarget) => string | null;
 	}
 
-	let { stats, scale, title, subtitle, periods, kinds, yearly, year, link }: Props = $props();
+	let { stats, scale, title, subtitle, periods, kinds, year, link }: Props = $props();
 
-	type ByYear = 'releases' | 'ratings' | 'diary';
+	type ByYear = 'releases' | 'ratings';
 	type Breakdown = 'watched' | 'rated';
 
 	let byYear = $state<ByYear>('releases');
@@ -139,19 +137,40 @@
 		}
 	]);
 
-	const yearBars = $derived.by(() => {
-		if (byYear === 'diary') {
-			return stats.diary.map((entry) => {
-				const label = yearly ? (months[Number(entry.label) - 1] ?? entry.label) : entry.label;
-				const diaryYear = yearly ? year : Number(entry.label);
-				return {
-					label,
-					value: entry.count,
-					tip: m.stats_tip_entries({ label, count: entry.count }),
-					href: link(diaryYear === null ? { to: 'diary' } : { to: 'diary', year: diaryYear })
-				};
-			});
+	const dayFormat = new Intl.DateTimeFormat(locale, {
+		month: 'short',
+		day: 'numeric',
+		timeZone: 'UTC'
+	});
+
+	/** Diary entries over time: each week of the year, or each year for all time. */
+	const diaryBars = $derived.by(() => {
+		if (year === null || stats.weeks.length === 0) {
+			return stats.diary.map((entry) => ({
+				label: entry.label,
+				value: entry.count,
+				tip: m.stats_tip_entries({ label: entry.label, count: entry.count }),
+				href: link({ to: 'diary', year: Number(entry.label) })
+			}));
 		}
+		const href = link({ to: 'diary', year });
+		return stats.weeks.map((count, week) => {
+			const start = new Date(Date.UTC(year, 0, 1 + week * 7));
+			const last = new Date(Math.min(Date.UTC(year, 0, 7 + week * 7), Date.UTC(year, 11, 31)));
+			const opensMonth = start.getUTCDate() <= 7;
+			return {
+				label: opensMonth ? (months[start.getUTCMonth()] ?? '') : '',
+				value: count,
+				tip: m.stats_tip_entries({
+					label: `${dayFormat.format(start)} - ${dayFormat.format(last)}`,
+					count
+				}),
+				href: count > 0 ? href : null
+			};
+		});
+	});
+
+	const yearBars = $derived.by(() => {
 		return stats.releases.map((entry) => {
 			const label = String(entry.year);
 			const href = entry.count > 0 ? link({ to: 'works', filter: { released: entry.year } }) : null;
@@ -285,11 +304,19 @@
 	{#if stats.totals.works === 0}
 		<p class="empty">{m.stats_empty()}</p>
 	{:else}
+		{#if diaryBars.length > 0}
+			{@const diaryTitle = year === null ? m.stats_yearly() : m.stats_weekly()}
+			<section class="card">
+				<header class="head"><h2 class="section-title">{diaryTitle}</h2></header>
+				<BarChart bars={diaryBars} label={diaryTitle} allLabels tone="orange" />
+			</section>
+		{/if}
+
 		<section class="card">
 			<header class="head">
 				<h2 class="section-title">{m.stats_by_year()}</h2>
 				<div class="tabs" role="tablist">
-					{#each [{ id: 'releases', label: m.stats_tab_releases() }, { id: 'ratings', label: m.stats_tab_ratings() }, { id: 'diary', label: m.stats_tab_diary() }] as const as tab (tab.id)}
+					{#each [{ id: 'releases', label: m.stats_tab_releases() }, { id: 'ratings', label: m.stats_tab_ratings() }] as const as tab (tab.id)}
 						<button
 							type="button"
 							role="tab"
@@ -324,7 +351,9 @@
 						{@const cover = decade.best.find((work) => work.posterPath !== null)?.posterPath}
 						<li class="card glowing">
 							{#if cover}
-								<img class="glow" src={tmdbImage(cover, 'w92')} alt="" aria-hidden="true" />
+								<span class="halo">
+									<img class="glow" src={tmdbImage(cover, 'w92')} alt="" aria-hidden="true" />
+								</span>
 							{/if}
 							<div class="decade">
 								{#if href}
@@ -712,13 +741,19 @@
 
 	.glowing {
 		position: relative;
-		overflow: hidden;
 		isolation: isolate;
+	}
+
+	.halo {
+		position: absolute;
+		z-index: -1;
+		overflow: hidden;
+		border-radius: inherit;
+		inset: 0;
 	}
 
 	.glow {
 		position: absolute;
-		z-index: -1;
 		width: 100%;
 		height: 100%;
 		inset: 0;
