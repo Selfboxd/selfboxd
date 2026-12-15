@@ -667,7 +667,6 @@
 	"stats_by_year": "按年份",
 	"stats_tab_releases": "上映年份",
 	"stats_tab_ratings": "评分",
-	"stats_tab_diary": "日记",
 	"stats_ratings": "评分",
 	"stats_weekdays": "星期",
 	"stats_decades": "评分最高的年代",
@@ -720,5 +719,7 @@
 	"list_added_work": "已将 {title} 添加到片单。",
 	"list_added_person": "已将 {name} 的影片添加到片单。",
 	"log_search_placeholder_people": "搜索影片、剧集或影人...",
-	"list_empty_edit": "此片单还没有影片。"
+	"list_empty_edit": "此片单还没有影片。",
+	"stats_weekly": "每周观看",
+	"stats_yearly": "每年观看"
 }

@@ -115,6 +115,13 @@
 		height: 100%;
 	}
 
+	@container (max-width: 4.25rem) {
+		.interactive:hover::after,
+		.interactive:focus-within::after {
+			box-shadow: var(--shadow-poster-hover-small);
+		}
+	}
+
 	.tiny {
 		width: var(--poster-tiny);
 		border-radius: var(--radius-small);

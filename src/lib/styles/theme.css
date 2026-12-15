@@ -112,6 +112,7 @@
 	--shadow-text: 0 2px 12px rgb(0 0 0 / 60%);
 	--shadow-stack-hover: inset 0 0 0 3px #ddeeff;
 	--shadow-poster-hover: inset 0 0 0 3px #00e054;
+	--shadow-poster-hover-small: inset 0 0 0 2px #00e054;
 
 	--texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
@@ -180,6 +181,7 @@
 	--stats-chart-height: 8rem;
 	--stats-bar-gap: 3px;
 	--stats-bar-max: 3.5rem;
+	--stats-line-height: 6px;
 	--stats-glow-blur: 2.5rem;
 	--stats-glow-opacity: 0.35;
 	--stats-person-size: 6rem;

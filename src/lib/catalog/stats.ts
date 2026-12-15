@@ -70,6 +70,11 @@ export interface Stats {
 	releases: { year: number; count: number; average: number | null }[];
 	/** Diary entries by year for all time, by month for a year. */
 	diary: { label: string; count: number }[];
+	/**
+	 * Diary entries of a year by week, the first starting on January 1; empty for all time, which
+	 * `diary` already counts by year.
+	 */
+	weeks: number[];
 	/** Diary entries by day of the week, Monday first. */
 	weekdays: number[];
 	/** Rated works for each rating from 1 to 10. */
@@ -128,6 +133,8 @@ function weightedAverage(ratings: number[], overall: number | null): number | nu
 	return (sum + prior * overall) / (ratings.length + prior);
 }
 const day = 24 * 60 * 60 * 1000;
+/** Weeks counted in a year, the last one holding its final day or two. */
+const weeksInYear = 53;
 
 function average(values: number[]): number | null {
 	return values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -271,6 +278,15 @@ export function computeStats(
 					count: diary.filter((entry) => Number(entry.watchedOn.slice(5, 7)) === month + 1).length
 				}));
 
+	const weekly = options.year === null ? [] : Array.from({ length: weeksInYear }, () => 0);
+	if (options.year !== null) {
+		const start = Date.UTC(options.year, 0, 1);
+		for (const entry of diary) {
+			const week = Math.floor((Date.parse(`${entry.watchedOn}T00:00:00Z`) - start) / day / 7);
+			if (weekly[week] !== undefined) weekly[week] += 1;
+		}
+	}
+
 	const weekdays = Array.from({ length: 7 }, () => 0);
 	for (const entry of diary) {
 		const weekday = (new Date(`${entry.watchedOn}T00:00:00Z`).getUTCDay() + 6) % 7;
@@ -340,6 +356,7 @@ export function computeStats(
 		},
 		releases,
 		diary: diaryCounts,
+		weeks: weekly,
 		weekdays,
 		ratings,
 		decades,

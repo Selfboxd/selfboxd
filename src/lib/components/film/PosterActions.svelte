@@ -249,6 +249,12 @@
 		pointer-events: auto;
 	}
 
+	@container (max-width: 4.25rem) {
+		.actions {
+			display: none;
+		}
+	}
+
 	.bar {
 		display: flex;
 		gap: 0.6em;
