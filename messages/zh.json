@@ -721,5 +721,9 @@
 	"log_search_placeholder_people": "搜索影片、剧集或影人...",
 	"list_empty_edit": "此片单还没有影片。",
 	"stats_weekly": "每周观看",
-	"stats_yearly": "每年观看"
+	"stats_yearly": "每年观看",
+	"list_add_year": "你看过的所有 {year} 年作品",
+	"list_add_year_hint": "{year} 年上映",
+	"list_added_year": "已将你看过的 {year} 年作品添加到片单。",
+	"list_added_year_none": "你还没有看过 {year} 年上映的作品。"
 }

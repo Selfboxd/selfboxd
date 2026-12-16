@@ -721,5 +721,9 @@
 	"log_search_placeholder_people": "映画、シリーズ、人物を検索...",
 	"list_empty_edit": "このリストにはまだ作品がありません。",
 	"stats_weekly": "週ごとの視聴数",
-	"stats_yearly": "年ごとの視聴数"
+	"stats_yearly": "年ごとの視聴数",
+	"list_add_year": "視聴済みの{year}年公開作品すべて",
+	"list_add_year_hint": "{year}年公開",
+	"list_added_year": "視聴済みの{year}年公開作品をリストに追加しました。",
+	"list_added_year_none": "{year}年公開の視聴済み作品はありません。"
 }

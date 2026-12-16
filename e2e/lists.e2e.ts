@@ -189,6 +189,32 @@ test.describe('lists', () => {
 		await expect(rows.nth(1)).toContainText('Blade Runner');
 	});
 
+	test('adds the watched titles of a release year while editing', async ({ page }) => {
+		await page.goto('/film/78');
+		const actions = page.getByRole('region', { name: 'Your actions' });
+		const marked = page.waitForResponse((response) => response.request().method() !== 'GET');
+		await actions.getByRole('button', { name: 'Watch', exact: true }).click();
+		await marked;
+		const path = await createList(page, 'Eighties');
+		await page.goto(`${path}/edit`);
+
+		await page.getByRole('button', { name: 'Add films...' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Add to the list' });
+		await dialog.getByRole('searchbox').fill('2017');
+		await dialog.getByRole('button', { name: /All the 2017 titles you watched/ }).click();
+		await expect(page.getByText('You have not watched any title released in 2017.')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Add films...' }).click();
+		await dialog.getByRole('searchbox').fill('1982');
+		await dialog.getByRole('button', { name: /All the 1982 titles you watched/ }).click();
+		await expect(
+			page.getByText('The 1982 titles you watched were added to the list.')
+		).toBeVisible();
+		const rows = page.getByRole('main').getByRole('listitem');
+		await expect(rows).toHaveCount(1);
+		await expect(rows.first()).toContainText('Blade Runner');
+	});
+
 	test('refuses a forged order', async ({ page, baseURL }) => {
 		const path = await createList(page, 'Forged');
 		await addFilm(page, 78, 'Forged');

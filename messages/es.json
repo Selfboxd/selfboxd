@@ -721,5 +721,9 @@
 	"log_search_placeholder_people": "Buscar una película, una serie o una persona...",
 	"list_empty_edit": "Esta lista aún no tiene películas.",
 	"stats_weekly": "Vistos cada semana",
-	"stats_yearly": "Vistos cada año"
+	"stats_yearly": "Vistos cada año",
+	"list_add_year": "Todos los títulos de {year} que has visto",
+	"list_add_year_hint": "Estrenados en {year}",
+	"list_added_year": "Los títulos de {year} que has visto se añadieron a la lista.",
+	"list_added_year_none": "No has visto ningún título estrenado en {year}."
 }

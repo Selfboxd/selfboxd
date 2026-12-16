@@ -23,18 +23,29 @@
 	let orderForm: HTMLFormElement | undefined = $state();
 
 	let searching = $state(false);
-	let picked = $state<{ action: 'add' | 'addPerson'; kind: string; id: string } | null>(null);
+	let picked = $state<{
+		action: 'add' | 'addPerson' | 'addYear';
+		kind: string;
+		id: string;
+	} | null>(null);
 	let addForm: HTMLFormElement | undefined = $state();
 
 	const added = $derived.by(() => {
 		if (!form || !('added' in form)) return null;
-		return 'work' in form.added
-			? m.list_added_work({ title: form.added.work })
-			: m.list_added_person({ name: form.added.person });
+		if ('work' in form.added) return m.list_added_work({ title: form.added.work });
+		if ('person' in form.added) return m.list_added_person({ name: form.added.person });
+		const year = String(form.added.year);
+		return form.added.count > 0 ? m.list_added_year({ year }) : m.list_added_year_none({ year });
 	});
 
 	async function pick(work: WorkSearchResult) {
 		picked = { action: 'add', kind: work.kind, id: String(work.id) };
+		await tick();
+		addForm?.requestSubmit();
+	}
+
+	async function pickYear(year: number) {
+		picked = { action: 'addYear', kind: '', id: String(year) };
 		await tick();
 		addForm?.requestSubmit();
 	}
@@ -112,6 +123,7 @@
 			<input type="hidden" name="kind" value={picked?.kind ?? ''} />
 			<input type="hidden" name="workId" value={picked?.id ?? ''} />
 			<input type="hidden" name="personId" value={picked?.id ?? ''} />
+			<input type="hidden" name="year" value={picked?.id ?? ''} />
 		</form>
 		{#if added}<FormNotice message={added} />{/if}
 		{#if items.length === 0}
@@ -215,6 +227,7 @@
 	kind="all"
 	onpick={(work: WorkSearchResult) => void pick(work)}
 	onpickperson={(person: PersonSearchResult) => void pickPerson(person)}
+	onpickyear={(year: number) => void pickYear(year)}
 />
 
 <style>
