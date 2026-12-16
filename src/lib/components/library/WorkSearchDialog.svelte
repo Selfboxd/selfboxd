@@ -17,9 +17,18 @@
 		onpick: (work: WorkSearchResult) => void;
 		/** Receives a person chosen among the results; people are only listed when this is set. */
 		onpickperson?: (person: PersonSearchResult) => void;
+		/** Receives a year typed as the search; the year is only offered when this is set. */
+		onpickyear?: (year: number) => void;
 	}
 
-	let { open = $bindable(), title, kind = 'film', onpick, onpickperson }: Props = $props();
+	let {
+		open = $bindable(),
+		title,
+		kind = 'film',
+		onpick,
+		onpickperson,
+		onpickyear
+	}: Props = $props();
 
 	/** People listed at most, above the works. */
 	const peopleMax = 3;
@@ -106,6 +115,16 @@
 		onpick(work);
 	}
 
+	/** The year the search spells, when years are offered. */
+	const year = $derived(
+		onpickyear && /^(18|19|20)\d{2}$/.test(query.trim()) ? Number(query.trim()) : null
+	);
+
+	function pickYear(chosen: number) {
+		dialog?.close();
+		onpickyear?.(chosen);
+	}
+
 	function pickPerson(person: PersonSearchResult) {
 		dialog?.close();
 		onpickperson?.(person);
@@ -136,10 +155,26 @@
 		/>
 		{#if status === 'failed'}
 			<p class="status">{m.log_search_failed()}</p>
-		{:else if status === 'done' && works.length === 0 && people.length === 0}
+		{:else if status === 'done' && works.length === 0 && people.length === 0 && year === null}
 			<p class="status">{m.log_search_empty()}</p>
-		{:else if works.length > 0 || people.length > 0}
+		{:else if works.length > 0 || people.length > 0 || year !== null}
 			<ul>
+				{#if year !== null}
+					<li>
+						<button
+							type="button"
+							onclick={() => {
+								pickYear(year);
+							}}
+						>
+							<span class="photo year-mark"><Icon name="eye" filled /></span>
+							<span class="text">
+								<span class="title">{m.list_add_year({ year: String(year) })}</span>
+								<span class="directors">{m.list_add_year_hint({ year: String(year) })}</span>
+							</span>
+						</button>
+					</li>
+				{/if}
 				{#each people as person (person.id)}
 					<li>
 						<button
@@ -297,6 +332,13 @@
 		width: var(--poster-tiny);
 		aspect-ratio: 1;
 		border-radius: 50%;
+	}
+
+	.year-mark {
+		display: grid;
+		background: var(--color-chip);
+		color: var(--color-text-panel);
+		place-items: center;
 	}
 
 	.title {

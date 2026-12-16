@@ -16,6 +16,7 @@ import {
 	setListItemNote,
 	updateList
 } from '#lib/server/library/lists.js';
+import { listWatched } from '#lib/server/library/watched.js';
 import { listTagNames } from '#lib/server/library/tags.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -69,6 +70,18 @@ export const actions: Actions = {
 		const person = await personWorks(user.id, Number(raw), new URLSearchParams());
 		if (!addWorksToList(user.id, listId(params), person.works)) return notFound();
 		return { saved: false, added: { person: person.person } };
+	},
+
+	addYear: async ({ locals, request, params }: ListEvent) => {
+		const { user } = requireUser(locals);
+		const year = Number(formText(await request.formData(), 'year'));
+		if (!Number.isInteger(year)) return fail(400, { error: 'invalid_request' as const });
+		const db = getDatabase();
+		const workIds = listWatched(db, user.id)
+			.filter((item) => item.work.year === year)
+			.map((item) => item.work.id);
+		if (!appendToList(db, user.id, listId(params), workIds)) return notFound();
+		return { saved: false, added: { year, count: workIds.length } };
 	},
 
 	remove: async ({ locals, request, params }: ListEvent) => {
