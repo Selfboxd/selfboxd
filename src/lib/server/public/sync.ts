@@ -57,12 +57,16 @@ export function profileChanged(userId: number): void {
 	schedule(userId, settleDelay);
 }
 
-/** Sends the profiles whose changes were not sent before the instance stopped. */
-export function resumePendingProfiles(): void {
-	const pending = getDatabase()
-		.select({ userId: publicProfiles.userId })
-		.from(publicProfiles)
-		.where(eq(publicProfiles.pending, true))
+/**
+ * Sends every public profile once the instance starts: changes not sent before it stopped get
+ * through, and a new version of the instance sends what it now publishes.
+ */
+export function republishProfiles(): void {
+	const db = getDatabase();
+	const profiles = db
+		.update(publicProfiles)
+		.set({ pending: true })
+		.returning({ userId: publicProfiles.userId })
 		.all();
-	for (const { userId } of pending) schedule(userId, settleDelay);
+	for (const { userId } of profiles) schedule(userId, settleDelay);
 }
