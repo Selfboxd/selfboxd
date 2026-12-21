@@ -755,5 +755,11 @@
 	"assistant_revoke": "取り消す",
 	"assistant_revoke_named": "{name} のキーを取り消す",
 	"error_assistant_name_invalid": "アシスタントに60文字以内の名前を付けてください。",
-	"error_assistant_too_many": "キーが多すぎます。先に1つ取り消してください。"
+	"error_assistant_too_many": "キーが多すぎます。先に1つ取り消してください。",
+	"assistant_public": "公開プロフィールのアドレス",
+	"assistant_public_hint": "プラットフォーム上のもう一つのサーバーで、公開プロフィールに表示される内容だけを読み取ります。キーは不要で、このインスタンスがインターネットから到達できなくても動作します。",
+	"assistant_public_steps": "アシスタントで、このアドレスを使い認証なしのカスタムMCPコネクタを追加してください。",
+	"assistant_public_off": "このアドレスを取得するには、公開プロフィールを有効にしてください。",
+	"assistant_public_locked": "公開プロフィールはアクセスコードで保護されているため、アシスタントはそこから読み取れません。",
+	"assistant_public_open": "公開プロフィールの設定を開く"
 }

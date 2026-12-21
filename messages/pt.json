@@ -755,5 +755,11 @@
 	"assistant_revoke": "Revogar",
 	"assistant_revoke_named": "Revogar a chave de {name}",
 	"error_assistant_name_invalid": "Dê ao assistente um nome com 60 caracteres no máximo.",
-	"error_assistant_too_many": "Tem demasiadas chaves. Revogue uma primeiro."
+	"error_assistant_too_many": "Tem demasiadas chaves. Revogue uma primeiro.",
+	"assistant_public": "Endereço do perfil público",
+	"assistant_public_hint": "Um segundo servidor, na plataforma, que só lê o que o seu perfil público mostra. Não precisa de chave e funciona mesmo que esta instância não esteja acessível pela internet.",
+	"assistant_public_steps": "No seu assistente, adicione um conector MCP personalizado com este endereço e sem autenticação.",
+	"assistant_public_off": "Ative o seu perfil público para obter este endereço.",
+	"assistant_public_locked": "O seu perfil público está protegido por um código de acesso, por isso os assistentes não o podem ler por aí.",
+	"assistant_public_open": "Abrir as definições do perfil público"
 }

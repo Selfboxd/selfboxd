@@ -755,5 +755,11 @@
 	"assistant_revoke": "Revocar",
 	"assistant_revoke_named": "Revocar la clave de {name}",
 	"error_assistant_name_invalid": "Pon al asistente un nombre de 60 caracteres como máximo.",
-	"error_assistant_too_many": "Tienes demasiadas claves. Revoca una primero."
+	"error_assistant_too_many": "Tienes demasiadas claves. Revoca una primero.",
+	"assistant_public": "Dirección del perfil público",
+	"assistant_public_hint": "Un segundo servidor, en la plataforma, que solo lee lo que muestra tu perfil público. No necesita ninguna clave y funciona aunque esta instancia no sea accesible desde internet.",
+	"assistant_public_steps": "En tu asistente, añade un conector MCP personalizado con esta dirección y sin autenticación.",
+	"assistant_public_off": "Activa tu perfil público para obtener esta dirección.",
+	"assistant_public_locked": "Tu perfil público está protegido por un código de acceso, así que los asistentes no pueden leerlo por esta vía.",
+	"assistant_public_open": "Abrir los ajustes del perfil público"
 }

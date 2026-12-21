@@ -755,5 +755,11 @@
 	"assistant_revoke": "Widerrufen",
 	"assistant_revoke_named": "Schlüssel für {name} widerrufen",
 	"error_assistant_name_invalid": "Geben Sie dem Assistenten einen Namen mit höchstens 60 Zeichen.",
-	"error_assistant_too_many": "Sie haben zu viele Schlüssel. Widerrufen Sie zuerst einen."
+	"error_assistant_too_many": "Sie haben zu viele Schlüssel. Widerrufen Sie zuerst einen.",
+	"assistant_public": "Adresse des öffentlichen Profils",
+	"assistant_public_hint": "Ein zweiter Server auf der Plattform, der nur liest, was dein öffentliches Profil zeigt. Er braucht keinen Schlüssel und funktioniert auch, wenn diese Instanz nicht aus dem Internet erreichbar ist.",
+	"assistant_public_steps": "Füge in deinem Assistenten einen eigenen MCP-Connector mit dieser Adresse und ohne Authentifizierung hinzu.",
+	"assistant_public_off": "Aktiviere dein öffentliches Profil, um diese Adresse zu erhalten.",
+	"assistant_public_locked": "Dein öffentliches Profil ist durch einen Zugangscode geschützt, daher können Assistenten es dort nicht lesen.",
+	"assistant_public_open": "Einstellungen des öffentlichen Profils öffnen"
 }

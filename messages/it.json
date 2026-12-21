@@ -755,5 +755,11 @@
 	"assistant_revoke": "Revoca",
 	"assistant_revoke_named": "Revoca la chiave di {name}",
 	"error_assistant_name_invalid": "Dai all'assistente un nome di massimo 60 caratteri.",
-	"error_assistant_too_many": "Hai troppe chiavi. Revocane prima una."
+	"error_assistant_too_many": "Hai troppe chiavi. Revocane prima una.",
+	"assistant_public": "Indirizzo del profilo pubblico",
+	"assistant_public_hint": "Un secondo server, sulla piattaforma, che legge solo ciò che mostra il tuo profilo pubblico. Non richiede alcuna chiave e funziona anche se questa istanza non è raggiungibile da internet.",
+	"assistant_public_steps": "Nel tuo assistente, aggiungi un connettore MCP personalizzato con questo indirizzo e senza autenticazione.",
+	"assistant_public_off": "Attiva il tuo profilo pubblico per ottenere questo indirizzo.",
+	"assistant_public_locked": "Il tuo profilo pubblico è protetto da un codice di accesso, quindi gli assistenti non possono leggerlo da lì.",
+	"assistant_public_open": "Apri le impostazioni del profilo pubblico"
 }

@@ -8,12 +8,21 @@ import {
 	listAssistantKeys,
 	revokeAssistantKey
 } from '#lib/server/mcp/keys.js';
+import { profileUrl } from '#lib/server/public/platform.js';
+import { getPublicProfile } from '#lib/server/public/profile.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	const { user } = requireUser(locals);
+	const profile = getPublicProfile(getDatabase(), user.id);
 	return {
 		address: `${url.origin}/mcp`,
+		/** Server of the public profile on the platform: its address, or why there is none. */
+		publicServer: !profile
+			? ('off' as const)
+			: profile.accessCode !== null
+				? ('locked' as const)
+				: { address: `${profileUrl(profile.handle)}/mcp` },
 		nameMaxLength: assistantKeyNameMaxLength,
 		keys: listAssistantKeys(getDatabase(), user.id).map((key) => ({
 			id: key.id,
