@@ -56,6 +56,24 @@ export const sessions = sqliteTable(
 	(table) => [index('sessions_user_id_index').on(table.userId)]
 );
 
+/** Keys that let an AI assistant act for an account through the MCP endpoint. */
+export const assistantKeys = sqliteTable(
+	'assistant_keys',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		tokenHash: text('token_hash').notNull().unique(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		/** Whether the assistant may change the library, or only read it. */
+		canWrite: integer('can_write', { mode: 'boolean' }).notNull(),
+		createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+		lastUsedAt: integer('last_used_at', { mode: 'timestamp' })
+	},
+	(table) => [index('assistant_keys_user_id_index').on(table.userId)]
+);
+
 export const loginThrottles = sqliteTable('login_throttles', {
 	username: text('username').primaryKey(),
 	failures: integer('failures').notNull(),

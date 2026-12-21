@@ -16,6 +16,8 @@ export type AccessDecision =
 
 const apiPrefix = '/api/';
 const healthPath = '/api/v1/health';
+/** Endpoint of AI assistants, which checks their own keys. */
+const mcpPath = '/mcp';
 const apiLoginPath = '/api/v1/auth/login';
 const setupPath = '/setup';
 const loginPath = '/login';
@@ -29,6 +31,9 @@ export function decideAccess(request: AccessRequest): AccessDecision {
 	const isApi = path.startsWith(apiPrefix);
 
 	if (path === healthPath) return allow;
+	if (path === mcpPath) {
+		return request.hasUsers ? allow : { type: 'deny', status: 409, code: 'setup_required' };
+	}
 
 	if (!request.hasUsers) {
 		if (path === setupPath) return allow;

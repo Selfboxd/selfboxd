@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createUser, type User, setWatchlistPrivate } from '../auth/users';
+import { workFacts } from '../db/schema';
 import { createTestDatabase, type TestDatabase } from '../testing/database';
 import { createDiaryEntry } from '../library/diary';
 import { setImageChoice } from '../library/images';
@@ -44,6 +45,48 @@ describe('public profile snapshot', () => {
 
 	afterEach(() => {
 		database.cleanup();
+	});
+
+	it('gives the public facts of the works the instance has read', () => {
+		createDiaryEntry(database.db, ada.id, film, {
+			watchedOn: '2026-03-14',
+			season: null,
+			status: null,
+			rating: 9,
+			liked: true,
+			rewatch: false,
+			review: '',
+			containsSpoilers: false,
+			tags: []
+		});
+		setLiked(database.db, ada.id, series, true);
+		database.db
+			.insert(workFacts)
+			.values({
+				workId: film,
+				fetchedAt: new Date(),
+				facts: {
+					runtime: 117,
+					genres: ['Science Fiction', 'Drama'],
+					countries: ['US', 'not a code'],
+					language: 'en',
+					directors: [{ id: 1, name: 'Ridley Scott' }],
+					cast: Array.from({ length: 12 }, (_, id) => ({ id, name: `Actor ${String(id)}` })),
+					studios: [{ id: 1, name: 'The Ladd Company' }]
+				}
+			})
+			.run();
+
+		const { works } = buildSnapshot(database.db, ada.id);
+		const blade = works.find((work) => work.id === 78);
+		expect(blade?.facts).toEqual({
+			genres: ['Science Fiction', 'Drama'],
+			directors: ['Ridley Scott'],
+			cast: Array.from({ length: 8 }, (_, id) => `Actor ${String(id)}`),
+			countries: ['US'],
+			runtime: 117
+		});
+		expect(works.find((work) => work.id === 1400)).not.toHaveProperty('facts');
 	});
 
 	it('holds the profile, its works once each, and references by index', () => {

@@ -1,0 +1,371 @@
+import {
+	choiceArgument,
+	flagArgument,
+	integerArgument,
+	textArgument,
+	type ToolArguments
+} from './arguments';
+
+/** A film or a series of the library, with what is known about it, as assistants read it. */
+export interface TitleFacts {
+	title_id: string;
+	title: string;
+	/** Year of release. */
+	year: number | null;
+	kind: 'film' | 'series';
+	genres: string[];
+	directors: string[];
+	/** Left out of answers; only searched. */
+	cast: string[];
+	countries: string[];
+	runtime_minutes: number | null;
+}
+
+/** A watched title: its facts, what the user thought of it and when it was logged. */
+export interface WatchedRow extends TitleFacts {
+	rating_out_of_10: number | null;
+	liked: boolean;
+	/** Number of diary entries of the title. */
+	times_logged: number;
+	/** Day of the latest diary entry, `null` without one. */
+	last_watched_on: string | null;
+	/** Days of every diary entry; left out of answers. */
+	watchedOn: string[];
+}
+
+/** A diary entry with the facts of its title. */
+export interface DiaryRow extends TitleFacts {
+	entry_id: number | null;
+	watched_on: string;
+	season: number | null;
+	rating_out_of_10: number | null;
+	liked: boolean;
+	rewatch: boolean;
+	review: string;
+	contains_spoilers: boolean;
+	tags: string[];
+}
+
+const kinds = ['any', 'film', 'series'] as const;
+const years = { min: 1800, max: 2200 };
+const ratings = { min: 1, max: 10 };
+
+/** Arguments that narrow titles, shared by every tool that lists some. */
+export const titleFilterProperties = {
+	kind: {
+		type: 'string',
+		enum: [...kinds],
+		description: 'Only films, only series, or both with "any". Default "any".'
+	},
+	genre: {
+		type: 'string',
+		description:
+			'Only titles of this genre, such as "Science Fiction", "Horror", "Comedy" or "Documentary". Best: a genre name exactly as get_statistics lists it in "most_watched_genres".'
+	},
+	director: {
+		type: 'string',
+		description:
+			'Only titles directed (or created, for a series) by this person, such as "Denis Villeneuve". Part of the name is enough.'
+	},
+	actor: {
+		type: 'string',
+		description:
+			'Only titles with this person in the main cast, such as "Ryan Gosling". Part of the name is enough.'
+	},
+	released_from: {
+		type: 'integer',
+		description:
+			'Only titles released in this year or later. For the 1980s send released_from 1980 and released_to 1989.'
+	},
+	released_to: {
+		type: 'integer',
+		description:
+			'Only titles released in this year or earlier. For one year, send the same year in released_from and released_to.'
+	},
+	min_rating_out_of_10: {
+		type: 'integer',
+		minimum: 1,
+		maximum: 10,
+		description: 'Only what the user rated at least this, from 1 to 10. 8 means 4 stars or more.'
+	},
+	max_rating_out_of_10: {
+		type: 'integer',
+		minimum: 1,
+		maximum: 10,
+		description: 'Only what the user rated at most this, from 1 to 10. 4 means 2 stars or less.'
+	},
+	liked_only: { type: 'boolean', description: 'Send true to keep only what the user liked.' }
+} as const;
+
+export interface TitleFilters {
+	kind: (typeof kinds)[number];
+	genre: string | undefined;
+	director: string | undefined;
+	actor: string | undefined;
+	releasedFrom: number | undefined;
+	releasedTo: number | undefined;
+	minRating: number | undefined;
+	maxRating: number | undefined;
+	likedOnly: boolean;
+}
+
+export function readTitleFilters(args: ToolArguments): TitleFilters {
+	return {
+		kind: choiceArgument(args, 'kind', kinds) ?? 'any',
+		genre: textArgument(args, 'genre'),
+		director: textArgument(args, 'director'),
+		actor: textArgument(args, 'actor'),
+		releasedFrom: integerArgument(args, 'released_from', years),
+		releasedTo: integerArgument(args, 'released_to', years),
+		minRating: integerArgument(args, 'min_rating_out_of_10', ratings),
+		maxRating: integerArgument(args, 'max_rating_out_of_10', ratings),
+		likedOnly: flagArgument(args, 'liked_only') ?? false
+	};
+}
+
+/** Lower case without accents or punctuation, so that names compare loosely. */
+export function fold(text: string): string {
+	return text
+		.normalize('NFD')
+		.replace(/\p{M}/gu, '')
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]+/gu, ' ')
+		.trim();
+}
+
+/** Other words assistants use for a genre, by the name TMDB gives it. */
+const genreAliases: Record<string, string> = {
+	'sci fi': 'science fiction',
+	scifi: 'science fiction',
+	sf: 'science fiction',
+	'science fiction fantasy': 'sci fi fantasy',
+	animated: 'animation',
+	anime: 'animation',
+	documentaries: 'documentary',
+	romantic: 'romance',
+	musical: 'music',
+	suspense: 'thriller',
+	historical: 'history',
+	kids: 'family',
+	scary: 'horror'
+};
+
+function hasGenre(genres: string[], wanted: string): boolean {
+	const asked = fold(wanted);
+	const name = genreAliases[asked] ?? asked;
+	return genres.some((genre) => {
+		const folded = fold(genre);
+		return folded === name || folded.includes(name) || folded.includes(asked);
+	});
+}
+
+function hasName(names: string[], wanted: string): boolean {
+	const asked = fold(wanted);
+	return names.some((name) => fold(name).includes(asked));
+}
+
+/** Whether a title, with the rating and like the user gave, passes the filters. */
+export function matchesFilters(
+	row: TitleFacts & { rating_out_of_10: number | null; liked: boolean },
+	filters: TitleFilters
+): boolean {
+	if (filters.kind !== 'any' && row.kind !== filters.kind) return false;
+	if (filters.genre !== undefined && !hasGenre(row.genres, filters.genre)) return false;
+	if (filters.director !== undefined && !hasName(row.directors, filters.director)) return false;
+	if (filters.actor !== undefined && !hasName(row.cast, filters.actor)) return false;
+	if (filters.releasedFrom !== undefined && (row.year ?? -Infinity) < filters.releasedFrom) {
+		return false;
+	}
+	if (filters.releasedTo !== undefined && (row.year ?? Infinity) > filters.releasedTo) return false;
+	if (filters.minRating !== undefined && (row.rating_out_of_10 ?? 0) < filters.minRating) {
+		return false;
+	}
+	if (
+		filters.maxRating !== undefined &&
+		(row.rating_out_of_10 === null || row.rating_out_of_10 > filters.maxRating)
+	) {
+		return false;
+	}
+	return !filters.likedOnly || row.liked;
+}
+
+export const watchedSorts = [
+	'recently_watched',
+	'rating_high',
+	'rating_low',
+	'title',
+	'release_newest',
+	'release_oldest',
+	'most_logged',
+	'longest',
+	'shortest'
+] as const;
+
+export type WatchedSort = (typeof watchedSorts)[number];
+
+/** Orders watched titles; the order they came in, latest change first, breaks ties. */
+export function sortWatched(rows: WatchedRow[], sort: WatchedSort): WatchedRow[] {
+	const by = (value: (row: WatchedRow) => number, missing: number) =>
+		rows.toSorted((a, b) => {
+			const left = value(a);
+			const right = value(b);
+			return (Number.isNaN(left) ? missing : left) - (Number.isNaN(right) ? missing : right);
+		});
+	const number = (value: number | null) => value ?? Number.NaN;
+	switch (sort) {
+		case 'recently_watched':
+			return rows.toSorted((a, b) =>
+				(b.last_watched_on ?? '').localeCompare(a.last_watched_on ?? '')
+			);
+		case 'rating_high':
+			return by((row) => -number(row.rating_out_of_10), Infinity);
+		case 'rating_low':
+			return by((row) => number(row.rating_out_of_10), Infinity);
+		case 'title':
+			return rows.toSorted((a, b) => a.title.localeCompare(b.title));
+		case 'release_newest':
+			return by((row) => -number(row.year), Infinity);
+		case 'release_oldest':
+			return by((row) => number(row.year), Infinity);
+		case 'most_logged':
+			return by((row) => -row.times_logged, Infinity);
+		case 'longest':
+			return by((row) => -number(row.runtime_minutes), Infinity);
+		case 'shortest':
+			return by((row) => number(row.runtime_minutes), Infinity);
+	}
+}
+
+export const diarySorts = ['newest', 'oldest', 'rating_high', 'rating_low'] as const;
+
+export type DiarySort = (typeof diarySorts)[number];
+
+/** Orders diary entries given the latest first. */
+export function sortDiary(rows: DiaryRow[], sort: DiarySort): DiaryRow[] {
+	switch (sort) {
+		case 'newest':
+			return rows;
+		case 'oldest':
+			return rows.toReversed();
+		case 'rating_high':
+			return rows.toSorted((a, b) => (b.rating_out_of_10 ?? 0) - (a.rating_out_of_10 ?? 0));
+		case 'rating_low':
+			return rows.toSorted((a, b) => (a.rating_out_of_10 ?? 11) - (b.rating_out_of_10 ?? 11));
+	}
+}
+
+export interface DiaryPeriod {
+	year: number | undefined;
+	month: number | undefined;
+	from: string | undefined;
+	to: string | undefined;
+}
+
+/** Whether a day falls in the period an assistant asked for. */
+export function inPeriod(day: string, period: DiaryPeriod): boolean {
+	if (period.year !== undefined && !day.startsWith(String(period.year))) return false;
+	if (period.month !== undefined && day.slice(5, 7) !== String(period.month).padStart(2, '0')) {
+		return false;
+	}
+	if (period.from !== undefined && day < period.from) return false;
+	return period.to === undefined || day <= period.to;
+}
+
+/** Returns the object without the named properties. */
+function without<Row extends object, Key extends keyof Row>(row: Row, keys: Key[]): Omit<Row, Key> {
+	const hidden = new Set<PropertyKey>(keys);
+	return Object.fromEntries(Object.entries(row).filter(([key]) => !hidden.has(key))) as Omit<
+		Row,
+		Key
+	>;
+}
+
+/** What answers show of a watched title. */
+export function showWatched(row: WatchedRow) {
+	return without(row, ['cast', 'watchedOn']);
+}
+
+/** Longest review shown in a list; the whole text comes with one entry. */
+const reviewExcerptLength = 400;
+
+/** What answers show of a diary entry, with a long review cut unless `whole`. */
+export function showEntry(entry: DiaryRow, whole: boolean) {
+	const row = without(entry, ['cast', 'countries']);
+	const cut = !whole && row.review.length > reviewExcerptLength;
+	return {
+		...row,
+		review: cut ? `${row.review.slice(0, reviewExcerptLength)}...` : row.review,
+		...(cut ? { review_is_cut: true } : {})
+	};
+}
+
+/** Counts the rows by each value `values` gives, the most frequent first. */
+export function tally<Row>(rows: Row[], values: (row: Row) => string[], limit: number) {
+	const counts = new Map<string, number>();
+	for (const row of rows) {
+		for (const value of values(row)) counts.set(value, (counts.get(value) ?? 0) + 1);
+	}
+	return [...counts.entries()]
+		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+		.slice(0, limit)
+		.map(([name, count]) => ({ name, count }));
+}
+
+function average(values: number[]): number | null {
+	if (values.length === 0) return null;
+	return Math.round((values.reduce((sum, value) => sum + value, 0) / values.length) * 10) / 10;
+}
+
+/** The taste of the user in numbers, over the watched titles and diary entries given. */
+export function summarize(watched: WatchedRow[], diary: DiaryRow[]) {
+	const rated = watched.filter((row) => row.rating_out_of_10 !== null);
+	const loved = rated.filter((row) => (row.rating_out_of_10 ?? 0) >= 8);
+	const distribution = Array.from({ length: 10 }, (_, index) => ({
+		rating_out_of_10: index + 1,
+		titles: rated.filter((row) => row.rating_out_of_10 === index + 1).length
+	}));
+	return {
+		titles_watched: watched.length,
+		films_watched: watched.filter((row) => row.kind === 'film').length,
+		series_watched: watched.filter((row) => row.kind === 'series').length,
+		diary_entries: diary.length,
+		reviews_written: diary.filter((row) => row.review !== '').length,
+		rewatches: diary.filter((row) => row.rewatch).length,
+		titles_liked: watched.filter((row) => row.liked).length,
+		titles_rated: rated.length,
+		average_rating_out_of_10: average(rated.map((row) => row.rating_out_of_10 ?? 0)),
+		hours_of_film_watched: Math.round(
+			watched.reduce(
+				(sum, row) => sum + (row.kind === 'film' ? (row.runtime_minutes ?? 0) : 0),
+				0
+			) / 60
+		),
+		ratings_given: distribution,
+		most_watched_genres: tally(watched, (row) => row.genres, 12),
+		favourite_genres: tally(loved, (row) => row.genres, 8),
+		most_watched_directors: tally(watched, (row) => row.directors, 12),
+		favourite_directors: tally(loved, (row) => row.directors, 8),
+		most_watched_actors: tally(watched, (row) => row.cast, 12),
+		countries: tally(watched, (row) => row.countries, 8),
+		titles_by_release_decade: tally(
+			watched,
+			(row) => (row.year === null ? [] : [`${String(Math.floor(row.year / 10) * 10)}s`]),
+			20
+		).sort((a, b) => a.name.localeCompare(b.name)),
+		diary_entries_by_year: tally(diary, (row) => [row.watched_on.slice(0, 4)], 100).sort((a, b) =>
+			b.name.localeCompare(a.name)
+		),
+		diary_entries_by_month: tally(diary, (row) => [row.watched_on.slice(0, 7)], 24).sort((a, b) =>
+			b.name.localeCompare(a.name)
+		),
+		most_used_tags: tally(diary, (row) => row.tags, 15),
+		highest_rated_titles: sortWatched(rated, 'rating_high')
+			.slice(0, 10)
+			.map((row) => ({
+				title_id: row.title_id,
+				title: row.title,
+				year: row.year,
+				rating_out_of_10: row.rating_out_of_10
+			}))
+	};
+}

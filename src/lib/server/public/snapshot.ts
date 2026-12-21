@@ -4,6 +4,7 @@ import { pinnedLists, pinnedReviews, type Work } from '../../catalog/library';
 import type { DatabaseExecutor } from '../db/connection';
 import { users } from '../db/schema';
 import { listDeletedEntries, listDiaryEntries } from '../library/diary';
+import { readFacts } from '../library/facts';
 import { listImageChoices } from '../library/images';
 import { getList, listLists } from '../library/lists';
 import { getProfile, listFavourites, listLiked } from '../library/profile';
@@ -23,6 +24,20 @@ interface SnapshotWork {
 	title: string;
 	year: number | null;
 	posterPath: string | null;
+	/** What TMDB says of the work, once the instance has read it. */
+	facts?: SnapshotFacts;
+}
+
+/** Public facts of a work, which let readers of the profile sort and search it. */
+interface SnapshotFacts {
+	genres: string[];
+	/** Directors of a film, creators of a series. */
+	directors: string[];
+	cast: string[];
+	/** ISO 3166-1 codes of the production countries. */
+	countries: string[];
+	/** Running time in minutes of a film. */
+	runtime: number | null;
 }
 
 /** Everything a public profile shows, in the shape the platform validates. */
@@ -103,6 +118,8 @@ export function buildSnapshot(db: DatabaseExecutor, userId: number): Snapshot {
 	const choices = listImageChoices(db, userId);
 
 	const works: SnapshotWork[] = [];
+	/** Identifier on the instance of each work, in the order of `works`. */
+	const workIds: number[] = [];
 	const indexes = new Map<string, number>();
 	const index = (work: Work): number => {
 		const key = imageKey(work.kind, work.externalId);
@@ -116,6 +133,7 @@ export function buildSnapshot(db: DatabaseExecutor, userId: number): Snapshot {
 			year,
 			posterPath: picture(choices[key]?.poster ?? null) ?? picture(work.posterPath)
 		});
+		workIds.push(work.id);
 		indexes.set(key, works.length - 1);
 		return works.length - 1;
 	};
@@ -168,6 +186,28 @@ export function buildSnapshot(db: DatabaseExecutor, userId: number): Snapshot {
 				}))
 			}
 		];
+	});
+
+	const facts = readFacts(db, workIds);
+	const names = (values: string[], count: number) =>
+		values.slice(0, count).map((value) => value.slice(0, 100));
+	works.forEach((work, position) => {
+		const known = facts.get(workIds[position] ?? 0);
+		if (!known) return;
+		const runtime = known.runtime;
+		work.facts = {
+			genres: names(known.genres, 10),
+			directors: names(
+				known.directors.map((person) => person.name),
+				10
+			),
+			cast: names(
+				known.cast.map((person) => person.name),
+				8
+			),
+			countries: known.countries.filter((code) => /^[A-Z]{2}$/.test(code)).slice(0, 10),
+			runtime: runtime !== null && runtime > 0 && runtime <= 10_000 ? Math.round(runtime) : null
+		};
 	});
 
 	return {
