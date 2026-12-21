@@ -20,6 +20,14 @@ describe('decideAccess', () => {
 			});
 		});
 
+		it('refuses the assistants endpoint', () => {
+			expect(decideAccess(request({ hasUsers: false, path: '/mcp' }))).toEqual({
+				type: 'deny',
+				status: 409,
+				code: 'setup_required'
+			});
+		});
+
 		it('refuses API calls', () => {
 			expect(decideAccess(request({ hasUsers: false, path: '/api/v1/auth/login' }))).toEqual({
 				type: 'deny',
@@ -87,6 +95,18 @@ describe('decideAccess', () => {
 				type: 'allow'
 			});
 		}
+	});
+});
+
+describe('the assistants endpoint', () => {
+	it('is left to its own keys, with or without a session', () => {
+		for (const authenticated of [true, false]) {
+			expect(decideAccess(request({ path: '/mcp', authenticated }))).toEqual({ type: 'allow' });
+		}
+	});
+
+	it('opens nothing next to it', () => {
+		expect(decideAccess(request({ path: '/mcp/other' })).type).toBe('redirect');
 	});
 });
 

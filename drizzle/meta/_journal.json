@@ -141,6 +141,13 @@
       "when": 1795999209824,
       "tag": "0019_letterboxd_community",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797818249593,
+      "tag": "0020_assistant_keys",
+      "breakpoints": true
     }
   ]
 }

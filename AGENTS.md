@@ -37,6 +37,8 @@ holds the whole self-hosted application and its Docker image.
 | `src/lib/server`          | Server-only code                                           |
 | `src/lib/server/auth`     | Accounts, passwords, sessions, sign-in throttling          |
 | `src/lib/server/api`      | Helpers shared by the JSON endpoints                       |
+| `src/lib/server/mcp`      | MCP server for AI assistants: keys, tools and protocol     |
+| `src/routes/mcp`          | Endpoint of the MCP server                                 |
 | `src/lib/catalog`         | Types of films and other works, shared by server and pages |
 | `src/lib/server/library`  | Works, diary, watchlist, lists and the profile             |
 | `src/lib/server/tmdb`     | TMDB client, local cache and conversion to catalog types   |
@@ -106,6 +108,21 @@ Endpoints live under `/api/v1` and return JSON. Validate every input on the serv
 - Requests with a body must be sent as `application/json`.
 - Access rules for every path are decided in `src/lib/server/auth/access.ts`. A new public
   path must be added there.
+
+### MCP server
+
+`POST /mcp` is a Model Context Protocol server (Streamable HTTP, stateless, JSON answers) that
+lets an AI assistant read and change one account.
+
+- It only accepts an assistant key (`sbxd_mcp_...`) created in Settings, Assistant. A key is read
+  only or read and change; only its SHA-256 hash is stored. A session token is refused on `/mcp`
+  and an assistant key is refused everywhere else.
+- Tools are written for weak models: flat schemas, argument names that say their unit
+  (`rating_out_of_10`), lenient reading of values (`arguments.ts`), and every error as
+  `Error: ...` followed by `How to fix: ...`. Keep it that way.
+- A new tool goes in `tools.ts` with its `readOnly` flag; a read-only key never sees a tool that
+  changes data. Filters and sorts shared by several tools live in `query.ts`, which the `web`
+  repository mirrors for its public MCP server: keep tool and argument names identical there.
 
 ### Security
 
@@ -199,7 +216,8 @@ Endpoints live under `/api/v1` and return JSON. Validate every input on the serv
   the `AGENTS.md` of the `web` repository (`src/lib/server/public/platform.ts`). The platform never
   calls the instance.
 - `buildSnapshot` sends what the profile shows, with the posters the account chose when they are
-  official ones. Nothing about the machine or the instance.
+  official ones, and the public facts of each work (genres, directors, cast, countries, runtime)
+  so that the platform can filter them. Nothing about the machine or the instance.
 - Every request of a signed-in account that is not a read marks its profile as changed
   (`hooks.server.ts`); `sync.ts` sends it after a short pause and retries with growing delays
   while the platform cannot be reached. Pending changes are sent again when the server starts.

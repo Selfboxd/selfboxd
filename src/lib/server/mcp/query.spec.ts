@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest';
+import {
+	inPeriod,
+	matchesFilters,
+	readTitleFilters,
+	showEntry,
+	showWatched,
+	sortDiary,
+	sortWatched,
+	summarize,
+	type DiaryRow,
+	type WatchedRow
+} from './query';
+
+function watched(overrides: Partial<WatchedRow>): WatchedRow {
+	return {
+		title_id: 'film:1',
+		title: 'A',
+		year: 2000,
+		kind: 'film',
+		genres: [],
+		directors: [],
+		cast: [],
+		countries: [],
+		runtime_minutes: null,
+		rating_out_of_10: null,
+		liked: false,
+		times_logged: 0,
+		last_watched_on: null,
+		watchedOn: [],
+		...overrides
+	};
+}
+
+function entry(overrides: Partial<DiaryRow>): DiaryRow {
+	return {
+		title_id: 'film:1',
+		title: 'A',
+		year: 2000,
+		kind: 'film',
+		genres: [],
+		directors: [],
+		cast: [],
+		countries: [],
+		runtime_minutes: null,
+		entry_id: 1,
+		watched_on: '2026-01-01',
+		season: null,
+		rating_out_of_10: null,
+		liked: false,
+		rewatch: false,
+		review: '',
+		contains_spoilers: false,
+		tags: [],
+		...overrides
+	};
+}
+
+const blade = watched({
+	title_id: 'film:78',
+	title: 'Blade Runner',
+	year: 1982,
+	genres: ['Science Fiction', 'Drama'],
+	directors: ['Ridley Scott'],
+	cast: ['Harrison Ford'],
+	countries: ['United States'],
+	runtime_minutes: 117,
+	rating_out_of_10: 9,
+	liked: true,
+	times_logged: 2,
+	last_watched_on: '2026-03-14',
+	watchedOn: ['2024-01-01', '2026-03-14']
+});
+const amelie = watched({
+	title_id: 'film:194',
+	title: 'Amélie',
+	year: 2001,
+	genres: ['Comédie', 'Romance'],
+	directors: ['Jean-Pierre Jeunet'],
+	runtime_minutes: 122,
+	rating_out_of_10: 6
+});
+const show = watched({ title_id: 'series:1', title: 'Show', kind: 'series', year: null });
+
+const keep = (args: Record<string, unknown>) =>
+	[blade, amelie, show]
+		.filter((row) => matchesFilters(row, readTitleFilters(args)))
+		.map((row) => row.title);
+
+describe('matchesFilters', () => {
+	it('keeps everything without a filter', () => {
+		expect(keep({})).toEqual(['Blade Runner', 'Amélie', 'Show']);
+	});
+
+	it('narrows by kind, genre, director and actor, however loosely they are written', () => {
+		expect(keep({ kind: 'series' })).toEqual(['Show']);
+		expect(keep({ genre: 'sci-fi' })).toEqual(['Blade Runner']);
+		expect(keep({ genre: 'science fiction' })).toEqual(['Blade Runner']);
+		expect(keep({ genre: 'comedie' })).toEqual(['Amélie']);
+		expect(keep({ director: 'scott' })).toEqual(['Blade Runner']);
+		expect(keep({ director: 'jean pierre jeunet' })).toEqual(['Amélie']);
+		expect(keep({ actor: 'Harrison' })).toEqual(['Blade Runner']);
+	});
+
+	it('narrows by release years, leaving out a title whose year is unknown', () => {
+		expect(keep({ released_from: 1980, released_to: 1989 })).toEqual(['Blade Runner']);
+		expect(keep({ released_from: '2000' })).toEqual(['Amélie']);
+		expect(keep({ released_to: 1990 })).toEqual(['Blade Runner']);
+	});
+
+	it('narrows by rating and like, an unrated title never passing a rating filter', () => {
+		expect(keep({ min_rating_out_of_10: 8 })).toEqual(['Blade Runner']);
+		expect(keep({ max_rating_out_of_10: 6 })).toEqual(['Amélie']);
+		expect(keep({ liked_only: 'true' })).toEqual(['Blade Runner']);
+	});
+
+	it('combines filters', () => {
+		expect(keep({ genre: 'drama', min_rating_out_of_10: 8, released_to: 1990 })).toEqual([
+			'Blade Runner'
+		]);
+		expect(keep({ genre: 'drama', kind: 'series' })).toEqual([]);
+	});
+});
+
+describe('sorting', () => {
+	const titles = (rows: WatchedRow[]) => rows.map((row) => row.title);
+
+	it('orders watched titles, those missing the value last', () => {
+		const rows = [amelie, show, blade];
+		expect(titles(sortWatched(rows, 'rating_high'))).toEqual(['Blade Runner', 'Amélie', 'Show']);
+		expect(titles(sortWatched(rows, 'rating_low'))).toEqual(['Amélie', 'Blade Runner', 'Show']);
+		expect(titles(sortWatched(rows, 'release_oldest'))).toEqual(['Blade Runner', 'Amélie', 'Show']);
+		expect(titles(sortWatched(rows, 'release_newest'))).toEqual(['Amélie', 'Blade Runner', 'Show']);
+		expect(titles(sortWatched(rows, 'longest'))).toEqual(['Amélie', 'Blade Runner', 'Show']);
+		expect(titles(sortWatched(rows, 'most_logged'))[0]).toBe('Blade Runner');
+		expect(titles(sortWatched(rows, 'recently_watched'))[0]).toBe('Blade Runner');
+		expect(titles(sortWatched(rows, 'title'))).toEqual(['Amélie', 'Blade Runner', 'Show']);
+	});
+
+	it('orders diary entries', () => {
+		const rows = [
+			entry({ entry_id: 3, watched_on: '2026-03-01', rating_out_of_10: 4 }),
+			entry({ entry_id: 2, watched_on: '2026-02-01', rating_out_of_10: null }),
+			entry({ entry_id: 1, watched_on: '2026-01-01', rating_out_of_10: 9 })
+		];
+		const ids = (sorted: DiaryRow[]) => sorted.map((row) => row.entry_id);
+		expect(ids(sortDiary(rows, 'newest'))).toEqual([3, 2, 1]);
+		expect(ids(sortDiary(rows, 'oldest'))).toEqual([1, 2, 3]);
+		expect(ids(sortDiary(rows, 'rating_high'))).toEqual([1, 3, 2]);
+		expect(ids(sortDiary(rows, 'rating_low'))).toEqual([3, 1, 2]);
+	});
+});
+
+describe('inPeriod', () => {
+	const none = { year: undefined, month: undefined, from: undefined, to: undefined };
+
+	it('tells whether a day falls in a year, a month or between two days', () => {
+		expect(inPeriod('2026-03-14', none)).toBe(true);
+		expect(inPeriod('2026-03-14', { ...none, year: 2026 })).toBe(true);
+		expect(inPeriod('2026-03-14', { ...none, year: 2025 })).toBe(false);
+		expect(inPeriod('2026-03-14', { ...none, year: 2026, month: 3 })).toBe(true);
+		expect(inPeriod('2026-03-14', { ...none, year: 2026, month: 4 })).toBe(false);
+		expect(inPeriod('2026-03-14', { ...none, from: '2026-03-14', to: '2026-03-14' })).toBe(true);
+		expect(inPeriod('2026-03-14', { ...none, from: '2026-03-15' })).toBe(false);
+		expect(inPeriod('2026-03-14', { ...none, to: '2026-03-13' })).toBe(false);
+	});
+});
+
+describe('answers', () => {
+	it('leave out what only serves searching', () => {
+		expect(showWatched(blade)).not.toHaveProperty('cast');
+		expect(showWatched(blade)).not.toHaveProperty('watchedOn');
+		expect(showWatched(blade)).toMatchObject({ genres: ['Science Fiction', 'Drama'] });
+	});
+
+	it('cut a long review in a list and say so', () => {
+		const long = entry({ review: 'word '.repeat(200) });
+		const cut = showEntry(long, false);
+		expect(cut.review.length).toBeLessThan(410);
+		expect(cut).toMatchObject({ review_is_cut: true });
+		expect(showEntry(long, true).review).toBe(long.review);
+		expect(showEntry(entry({ review: 'Short.' }), false)).not.toHaveProperty('review_is_cut');
+	});
+});
+
+describe('summarize', () => {
+	it('sums up what was watched and what is liked best', () => {
+		const diary = [
+			entry({ title_id: 'film:78', watched_on: '2026-03-14', rewatch: true, tags: ['cinema'] }),
+			entry({ title_id: 'film:78', watched_on: '2024-01-01', review: 'Tears in rain.' })
+		];
+		const summary = summarize([blade, amelie, show], diary);
+		expect(summary).toMatchObject({
+			titles_watched: 3,
+			films_watched: 2,
+			series_watched: 1,
+			diary_entries: 2,
+			reviews_written: 1,
+			rewatches: 1,
+			titles_liked: 1,
+			titles_rated: 2,
+			average_rating_out_of_10: 7.5,
+			hours_of_film_watched: 4
+		});
+		expect(summary.favourite_genres.map((genre) => genre.name)).toEqual([
+			'Drama',
+			'Science Fiction'
+		]);
+		expect(summary.most_watched_directors).toContainEqual({ name: 'Ridley Scott', count: 1 });
+		expect(summary.titles_by_release_decade).toEqual([
+			{ name: '1980s', count: 1 },
+			{ name: '2000s', count: 1 }
+		]);
+		expect(summary.diary_entries_by_year).toEqual([
+			{ name: '2026', count: 1 },
+			{ name: '2024', count: 1 }
+		]);
+		expect(summary.ratings_given[8]).toEqual({ rating_out_of_10: 9, titles: 1 });
+		expect(summary.highest_rated_titles[0]).toMatchObject({ title_id: 'film:78' });
+		expect(summary.most_used_tags).toEqual([{ name: 'cinema', count: 1 }]);
+	});
+});

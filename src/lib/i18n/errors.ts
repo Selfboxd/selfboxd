@@ -90,6 +90,10 @@ export function errorMessage(code: string, seconds = 0): string {
 			return m.error_import_not_ready();
 		case 'tmdb_failed':
 			return m.error_tmdb_failed();
+		case 'assistant_name_invalid':
+			return m.error_assistant_name_invalid();
+		case 'assistant_too_many':
+			return m.error_assistant_too_many();
 		default:
 			return m.error_generic();
 	}
