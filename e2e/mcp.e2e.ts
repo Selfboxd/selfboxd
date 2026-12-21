@@ -395,6 +395,13 @@ test.describe('MCP endpoint', () => {
 		expect(await json('list_watchlist', { kind: 'film' })).toMatchObject({ total: 0 });
 		const title = await json('get_title', { title: 'film:78' });
 		expect(title).toMatchObject({ user: { rating_in_words: '4.5 stars out of 5', in_lists: [] } });
+		const origin = new URL(page.url()).origin;
+		expect(title).toMatchObject({ title_id: 'film:78', link: `${origin}/film/78` });
+		const searched = await json('search_titles', { query: 'Neon Precinct' });
+		expect(searched).toMatchObject({ titles: [{ link: `${origin}/series/1400` }] });
+		expect(await json('check_watched', { titles: ['Solaris'] })).toMatchObject({
+			results: [{ asked: 'Solaris', link: `${origin}/search?q=Solaris` }]
+		});
 	});
 
 	test('creates, changes and deletes lists and favourites', async ({ page, request }) => {

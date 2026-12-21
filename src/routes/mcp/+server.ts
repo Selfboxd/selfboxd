@@ -18,12 +18,16 @@ const methodNotAllowed: RequestHandler = () =>
 export const GET = methodNotAllowed;
 export const DELETE = methodNotAllowed;
 
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({ request, url }) => {
 	const authorization = request.headers.get('authorization') ?? '';
 	if (!authorization.toLowerCase().startsWith(bearerPrefix)) return unauthorized();
 	const access = findAssistantKey(getDatabase(), authorization.slice(bearerPrefix.length).trim());
 	if (!access) return unauthorized();
-	const caller: McpCaller = { user: access.user, canWrite: access.key.canWrite };
+	const caller: McpCaller = {
+		user: access.user,
+		canWrite: access.key.canWrite,
+		origin: url.origin
+	};
 
 	let body: unknown;
 	try {

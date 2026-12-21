@@ -1,6 +1,7 @@
 import manifest from '../../../../package.json' with { type: 'json' };
 import type { User } from '../auth/users';
 import { ToolError, type ToolArguments } from './arguments';
+import { withLinks } from './query';
 import { tools, toolsFor } from './tools';
 
 /** Revisions of the protocol this server speaks, the preferred one first. */
@@ -9,6 +10,8 @@ export const protocolVersions = ['2025-06-18', '2025-03-26', '2024-11-05'];
 export interface McpCaller {
 	user: User;
 	canWrite: boolean;
+	/** Origin of the instance as the assistant reaches it, for the links of its pages. */
+	origin: string;
 }
 
 interface JsonRpcResponse {
@@ -25,13 +28,15 @@ const instructions = [
 	'2. A title is designated by "title": its id such as "film:78" (from search_titles), or its exact name.',
 	'3. Ratings are whole numbers from 1 to 10. Double a rating given in stars: 4 stars = 8. Each rating comes with "rating_in_words": repeat those words exactly when you tell the user a rating.',
 	'4. Dates are written YYYY-MM-DD.',
-	'5. When the user says they watched something, call log_viewing. Only send what the user told you; never invent a rating or a review.',
-	'6. For "the last things I watched" or "what did I watch in a period" use list_diary: it starts with the latest viewing. For "what have I seen or liked" use list_watched. Both filter by studio (such as "Marvel"), words of the title, genre, director, actor, release year and rating.',
-	'7. search_titles searches every film and series that exists, watched or not. To know what the user watched, use list_watched, list_diary or check_watched.',
-	'8. Before recommending a title, call get_statistics to learn the taste of the user (add "genre", "director" or "actor" to study one part), then call check_watched with your candidates and only recommend those not watched yet.',
-	'9. Change something only when the user asked for it: log_viewing, update_diary_entry, delete_diary_entry, set_title_status, the list tools (create_list, update_list, add_to_list, remove_from_list, delete_list) and set_favourite. Never delete without a clear request.',
-	'10. Lists answer with "has_more" and "next_offset": call the same tool again with "offset" set to "next_offset" to read on.',
-	'11. When a tool answers with an error, read its "How to fix" line and follow it.'
+	'5. Every title and list in an answer comes with "link", the address of its page on Selfboxd. Each time you mention or recommend a title, give its link to the user, as a Markdown link on its name. For a title you thought of yourself, call search_titles to get its link.',
+	'6. For any information about a film or a series (synopsis, cast, director, year), use search_titles and get_title rather than your own memory.',
+	'7. When the user says they watched something, call log_viewing. Only send what the user told you; never invent a rating or a review.',
+	'8. For "the last things I watched" or "what did I watch in a period" use list_diary: it starts with the latest viewing. For "what have I seen or liked" use list_watched. Both filter by studio (such as "Marvel"), words of the title, genre, director, actor, release year and rating.',
+	'9. search_titles searches every film and series that exists, watched or not. To know what the user watched, use list_watched, list_diary or check_watched.',
+	'10. Before recommending a title, call get_statistics to learn the taste of the user (add "genre", "director" or "actor" to study one part), then call check_watched with your candidates and only recommend those not watched yet.',
+	'11. Change something only when the user asked for it: log_viewing, update_diary_entry, delete_diary_entry, set_title_status, the list tools (create_list, update_list, add_to_list, remove_from_list, delete_list) and set_favourite. Never delete without a clear request.',
+	'12. Lists answer with "has_more" and "next_offset": call the same tool again with "offset" set to "next_offset" to read on.',
+	'13. When a tool answers with an error, read its "How to fix" line and follow it.'
 ].join('\n');
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -111,7 +116,11 @@ export async function callTool(
 		);
 	}
 	try {
-		const answer = await tool.run(args, caller.user);
+		const answer = withLinks(await tool.run(args, caller.user), {
+			title: (kind, id) => `${caller.origin}/${kind}/${id}`,
+			list: (id) => `${caller.origin}/lists/${String(id)}`,
+			search: (name) => `${caller.origin}/search?q=${encodeURIComponent(name)}`
+		});
 		return { result: text(JSON.stringify(answer, null, 1)), changed: tool.writes };
 	} catch (error) {
 		if (error instanceof ToolError) return failure(error.message, error.fix);

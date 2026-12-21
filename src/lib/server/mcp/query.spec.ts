@@ -10,6 +10,7 @@ import {
 	ratingWords,
 	sortWatchlist,
 	titlesNamed,
+	withLinks,
 	sortWatched,
 	summarize,
 	type DiaryRow,
@@ -286,5 +287,52 @@ describe('summarize', () => {
 		]);
 		expect(namesArgument({ titles: 'Alien\nArrival' }, 'titles')).toEqual(['Alien', 'Arrival']);
 		expect(() => namesArgument({}, 'titles')).toThrow('"titles" is missing.');
+	});
+
+	it('adds a link after the name of every title and list, however deep', () => {
+		const links = {
+			title: (kind: string, id: string) => `/${kind}/${id}`,
+			list: (id: number) => `/lists/${String(id)}`,
+			search: (name: string) => `/search?q=${name}`
+		};
+		expect(
+			withLinks(
+				{
+					list_id: 3,
+					name: 'Neon',
+					titles: [{ position: 1, title_id: 'series:1400', title: 'Neon Precinct', year: 2019 }],
+					results: [
+						{ asked: 'Alien', watched: false, matches: [] },
+						{ asked: 'Dune', matches: [{ title_id: 'film:1', title: 'Dune' }] }
+					],
+					count: 2,
+					note: null
+				},
+				links
+			)
+		).toEqual({
+			list_id: 3,
+			name: 'Neon',
+			link: '/lists/3',
+			titles: [
+				{
+					position: 1,
+					title_id: 'series:1400',
+					title: 'Neon Precinct',
+					link: '/series/1400',
+					year: 2019
+				}
+			],
+			results: [
+				{ asked: 'Alien', link: '/search?q=Alien', watched: false, matches: [] },
+				{ asked: 'Dune', matches: [{ title_id: 'film:1', title: 'Dune', link: '/film/1' }] }
+			],
+			count: 2,
+			note: null
+		});
+		expect(withLinks({ title_id: 'not an id', title: 'x' }, links)).toEqual({
+			title_id: 'not an id',
+			title: 'x'
+		});
 	});
 });

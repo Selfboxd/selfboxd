@@ -522,3 +522,39 @@ export function namesArgument(args: ToolArguments, name: string): string[] {
 	}
 	return names;
 }
+
+/** Addresses of the pages a person can open, given to assistants with each title and list. */
+export interface Linker {
+	title: (kind: 'film' | 'series', id: string) => string;
+	list?: (id: number) => string;
+	/** A search for a name that matched no title. */
+	search?: (name: string) => string;
+}
+
+const titleIdPattern = /^(film|series):(\d+)$/;
+
+function linkOf(row: Record<string, unknown>, links: Linker): string | undefined {
+	const id = typeof row.title_id === 'string' ? titleIdPattern.exec(row.title_id) : null;
+	if (id) return links.title(id[1] === 'film' ? 'film' : 'series', id[2] ?? '');
+	if (typeof row.list_id === 'number' && links.list) return links.list(row.list_id);
+	if (typeof row.asked === 'string' && Array.isArray(row.matches) && row.matches.length === 0) {
+		return links.search?.(row.asked);
+	}
+	return undefined;
+}
+
+/**
+ * Gives every title and list of an answer the address of its page, as `link` right after its
+ * name, so that assistants can hand it to the person.
+ */
+export function withLinks(value: unknown, links: Linker): unknown {
+	if (Array.isArray(value)) return value.map((item) => withLinks(item, links));
+	if (typeof value !== 'object' || value === null) return value;
+	const row = value as Record<string, unknown>;
+	const link = linkOf(row, links);
+	const entries = Object.entries(row).map(([key, item]) => [key, withLinks(item, links)] as const);
+	if (link === undefined) return Object.fromEntries(entries);
+	const after = ['title', 'name', 'asked'].find((key) => key in row);
+	const at = after === undefined ? entries.length : entries.findIndex(([key]) => key === after) + 1;
+	return Object.fromEntries([...entries.slice(0, at), ['link', link], ...entries.slice(at)]);
+}
