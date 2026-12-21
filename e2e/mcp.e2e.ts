@@ -353,6 +353,109 @@ test.describe('MCP endpoint', () => {
 		expect(nothing.isError).toBe(true);
 	});
 
+	test('reads like the public server: summary, checks, filtered statistics and watchlist', async ({
+		page,
+		request
+	}) => {
+		await signIn(page, await createAccount(request));
+		const key = await createKey(page, 'Le Chat', 'Read and change');
+		const json = async (name: string, args: Record<string, unknown> = {}) => {
+			const answer = await call(request, key, name, args);
+			expect(answer.isError, answer.text).toBe(false);
+			return JSON.parse(answer.text) as Record<string, unknown>;
+		};
+		await json('log_viewing', { title: 'film:78', watched_on: '2026-03-14', rating_out_of_10: 9 });
+		await json('set_title_status', { title: 'series:1400', in_watchlist: true });
+		await json('set_favourite', { slot: 1, title: 'film:78' });
+
+		expect(await json('get_account_summary')).toMatchObject({
+			first_viewing_on: '2026-03-14',
+			latest_viewing_on: '2026-03-14',
+			years_with_viewings: [2026],
+			favourite_titles: [{ slot: 1, title_id: 'film:78', rating_out_of_10: 9 }]
+		});
+		expect(
+			await json('check_watched', { titles: ['Blade Runner (1982)', 'film:1400', 'Neon'] })
+		).toMatchObject({
+			results: [
+				{ watched: true, matches: [{ title_id: 'film:78', rating_out_of_10: 9 }] },
+				{ watched: false, matches: [] },
+				{ watched: false }
+			]
+		});
+		expect(await json('get_statistics', { director: 'Ridley Scott' })).toMatchObject({
+			titles_watched: 1,
+			average_rating_out_of_10: 9
+		});
+		expect(await json('get_statistics', { director: 'nobody at all' })).toMatchObject({
+			titles_watched: 0
+		});
+		const watchlist = await json('list_watchlist', { kind: 'series', sort: 'title' });
+		expect(watchlist).toMatchObject({ total: 1, titles: [{ title_id: 'series:1400' }] });
+		expect(await json('list_watchlist', { kind: 'film' })).toMatchObject({ total: 0 });
+		const title = await json('get_title', { title: 'film:78' });
+		expect(title).toMatchObject({ user: { rating_in_words: '4.5 stars out of 5', in_lists: [] } });
+	});
+
+	test('creates, changes and deletes lists and favourites', async ({ page, request }) => {
+		await signIn(page, await createAccount(request));
+		const key = await createKey(page, 'Le Chat', 'Read and change');
+		const json = async (name: string, args: Record<string, unknown> = {}) => {
+			const answer = await call(request, key, name, args);
+			expect(answer.isError, answer.text).toBe(false);
+			return JSON.parse(answer.text) as Record<string, unknown>;
+		};
+		await json('log_viewing', { title: 'film:78', rating_out_of_10: 8 });
+
+		const created = await json('create_list', {
+			name: 'Neon nights',
+			ranked: true,
+			titles: ['film:78']
+		});
+		expect(created).toMatchObject({ name: 'Neon nights', ranked: true, titles: 1 });
+		const listId = created.list_id;
+
+		expect(
+			await json('add_to_list', { list_id: listId, title: 'series:1400', note: 'Rain.' })
+		).toMatchObject({ list: { titles: 2 } });
+		expect(await json('get_list', { list_id: listId })).toMatchObject({
+			titles: [
+				{ position: 1, title_id: 'film:78', watched: true, rating_out_of_10: 8 },
+				{ position: 2, title_id: 'series:1400', note: 'Rain.', watched: false }
+			]
+		});
+		expect(await json('get_title', { title: 'film:78' })).toMatchObject({
+			user: { in_lists: [{ list_id: listId, name: 'Neon nights' }] }
+		});
+		expect(
+			await json('update_list', { list_id: listId, name: 'Rain', description: 'Wet films.' })
+		).toMatchObject({ name: 'Rain', description: 'Wet films.' });
+		expect(
+			await json('remove_from_list', { list_id: listId, title: 'Neon Precinct' })
+		).toMatchObject({ done: 'Removed "Neon Precinct" from "Rain".' });
+		const missing = await call(request, key, 'remove_from_list', {
+			list_id: listId,
+			title: 'Neon Precinct'
+		});
+		expect(missing.text).toContain('How to fix: Call get_list');
+
+		await json('set_favourite', { slot: 2, title: 'film:78' });
+		expect(await json('set_favourite', { slot: 2 })).toMatchObject({
+			favourites: [
+				{ slot: 1, title: null },
+				{ slot: 2, title: null },
+				{ slot: 3, title: null },
+				{ slot: 4, title: null }
+			]
+		});
+
+		await json('delete_list', { list_id: listId });
+		expect(await json('list_lists')).toMatchObject({ total: 0 });
+		expect((await call(request, key, 'get_list', { list_id: listId })).text).toContain(
+			'Call list_lists'
+		);
+	});
+
 	test('guides the assistant when it gets something wrong', async ({ page, request }) => {
 		await signIn(page, await createAccount(request));
 		const key = await createKey(page, 'Le Chat', 'Read and change');
@@ -388,7 +491,10 @@ test.describe('MCP endpoint', () => {
 		const listed = (await rpc(request, key, 'tools/list')).result as { tools: { name: string }[] };
 		const names = listed.tools.map((tool) => tool.name);
 		expect(names).toContain('list_diary');
-		expect(names).not.toContain('log_viewing');
+		expect(names).toContain('check_watched');
+		for (const name of ['log_viewing', 'create_list', 'delete_list', 'set_favourite']) {
+			expect(names).not.toContain(name);
+		}
 
 		const refused = await call(request, key, 'log_viewing', { title: 'film:78' });
 		expect(refused.isError).toBe(true);

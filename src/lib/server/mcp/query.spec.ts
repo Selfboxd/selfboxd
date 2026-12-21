@@ -6,7 +6,10 @@ import {
 	showEntry,
 	showWatched,
 	sortDiary,
+	namesArgument,
 	ratingWords,
+	sortWatchlist,
+	titlesNamed,
 	sortWatched,
 	summarize,
 	type DiaryRow,
@@ -248,5 +251,40 @@ describe('summarize', () => {
 		const shown = showWatched(watched({ latest_review: 'x'.repeat(500), studios: ['A24'] }), 'ten');
 		expect(shown.latest_review).toHaveLength(403);
 		expect(shown).not.toHaveProperty('studios');
+	});
+
+	it('finds titles by name, preferring the exact name and the year asked', () => {
+		const rows = [
+			{ title: 'Blade Runner', year: 1982 },
+			{ title: 'Blade Runner 2049', year: 2017 },
+			{ title: 'Dune', year: 1984 },
+			{ title: 'Dune', year: 2021 }
+		];
+		expect(titlesNamed(rows, 'blade runner')).toEqual([rows[0]]);
+		expect(titlesNamed(rows, 'Blade Runner', 2017)).toEqual([rows[1]]);
+		expect(titlesNamed(rows, 'Dune (2021)')).toEqual([rows[3]]);
+		expect(titlesNamed(rows, 'blade')).toHaveLength(2);
+		expect(titlesNamed(rows, 'blade', undefined, true)).toEqual([]);
+	});
+
+	it('orders the watchlist and reads lists of names', () => {
+		const row = (title: string, year: number | null, runtime: number | null) => ({
+			...watched({ title, year, runtime_minutes: runtime }),
+			added_on: '2026-01-01'
+		});
+		const rows = [row('B', 2001, 90), row('A', null, 150), row('C', 1999, null)];
+		expect(sortWatchlist(rows, 'title').map((item) => item.title)).toEqual(['A', 'B', 'C']);
+		expect(sortWatchlist(rows, 'release_oldest').map((item) => item.title)).toEqual([
+			'C',
+			'B',
+			'A'
+		]);
+		expect(sortWatchlist(rows, 'shortest').map((item) => item.title)).toEqual(['B', 'A', 'C']);
+		expect(namesArgument({ titles: ['Alien', ' ', 'Arrival'] }, 'titles')).toEqual([
+			'Alien',
+			'Arrival'
+		]);
+		expect(namesArgument({ titles: 'Alien\nArrival' }, 'titles')).toEqual(['Alien', 'Arrival']);
+		expect(() => namesArgument({}, 'titles')).toThrow('"titles" is missing.');
 	});
 });

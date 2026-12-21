@@ -27,9 +27,11 @@ const instructions = [
 	'4. Dates are written YYYY-MM-DD.',
 	'5. When the user says they watched something, call log_viewing. Only send what the user told you; never invent a rating or a review.',
 	'6. For "the last things I watched" or "what did I watch in a period" use list_diary: it starts with the latest viewing. For "what have I seen or liked" use list_watched. Both filter by studio (such as "Marvel"), words of the title, genre, director, actor, release year and rating.',
-	'7. Before recommending a title, call get_statistics to learn the taste of the user, and check with search_titles or list_watched that the user has not already watched it.',
-	'8. Lists answer with "has_more" and "next_offset": call the same tool again with "offset" set to "next_offset" to read on.',
-	'9. When a tool answers with an error, read its "How to fix" line and follow it.'
+	'7. search_titles searches every film and series that exists, watched or not. To know what the user watched, use list_watched, list_diary or check_watched.',
+	'8. Before recommending a title, call get_statistics to learn the taste of the user (add "genre", "director" or "actor" to study one part), then call check_watched with your candidates and only recommend those not watched yet.',
+	'9. Change something only when the user asked for it: log_viewing, update_diary_entry, delete_diary_entry, set_title_status, the list tools (create_list, update_list, add_to_list, remove_from_list, delete_list) and set_favourite. Never delete without a clear request.',
+	'10. Lists answer with "has_more" and "next_offset": call the same tool again with "offset" set to "next_offset" to read on.',
+	'11. When a tool answers with an error, read its "How to fix" line and follow it.'
 ].join('\n');
 
 function isObject(value: unknown): value is Record<string, unknown> {
