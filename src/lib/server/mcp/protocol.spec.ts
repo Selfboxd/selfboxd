@@ -7,8 +7,8 @@ const { callTool, handleMessage, protocolVersions } = await import('./protocol')
 const { tools } = await import('./tools');
 
 const user = { id: 1, username: 'ada', ratingScale: 'stars' } as User;
-const writer = { user, canWrite: true };
-const reader = { user, canWrite: false };
+const writer = { user, canWrite: true, origin: 'https://films.example' };
+const reader = { user, canWrite: false, origin: 'https://films.example' };
 
 async function ask(method: string, params: unknown = {}, caller = writer) {
 	const { response } = await handleMessage({ jsonrpc: '2.0', id: 1, method, params }, caller);
