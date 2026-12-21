@@ -18,6 +18,8 @@ export interface TitleFacts {
 	/** Left out of answers; only searched. */
 	cast: string[];
 	countries: string[];
+	/** Production companies; left out of answers, only searched. */
+	studios: string[];
 	runtime_minutes: number | null;
 }
 
@@ -29,6 +31,8 @@ export interface WatchedRow extends TitleFacts {
 	times_logged: number;
 	/** Day of the latest diary entry, `null` without one. */
 	last_watched_on: string | null;
+	/** Latest review the user wrote about the title, empty without one. */
+	latest_review: string;
 	/** Days of every diary entry; left out of answers. */
 	watchedOn: string[];
 }
@@ -56,6 +60,16 @@ export const titleFilterProperties = {
 		type: 'string',
 		enum: [...kinds],
 		description: 'Only films, only series, or both with "any". Default "any".'
+	},
+	title_contains: {
+		type: 'string',
+		description:
+			'Only titles whose name contains these words, such as "Spider-Man" or "Star Wars". Good for a film series.'
+	},
+	studio: {
+		type: 'string',
+		description:
+			'Only titles produced by this company, such as "Marvel", "Pixar", "A24" or "Studio Ghibli". Part of the name is enough. Use it for "the last Marvel I watched".'
 	},
 	genre: {
 		type: 'string',
@@ -99,6 +113,8 @@ export const titleFilterProperties = {
 
 export interface TitleFilters {
 	kind: (typeof kinds)[number];
+	titleContains: string | undefined;
+	studio: string | undefined;
 	genre: string | undefined;
 	director: string | undefined;
 	actor: string | undefined;
@@ -112,6 +128,8 @@ export interface TitleFilters {
 export function readTitleFilters(args: ToolArguments): TitleFilters {
 	return {
 		kind: choiceArgument(args, 'kind', kinds) ?? 'any',
+		titleContains: textArgument(args, 'title_contains'),
+		studio: textArgument(args, 'studio'),
 		genre: textArgument(args, 'genre'),
 		director: textArgument(args, 'director'),
 		actor: textArgument(args, 'actor'),
@@ -170,6 +188,10 @@ export function matchesFilters(
 	filters: TitleFilters
 ): boolean {
 	if (filters.kind !== 'any' && row.kind !== filters.kind) return false;
+	if (filters.titleContains !== undefined && !hasName([row.title], filters.titleContains)) {
+		return false;
+	}
+	if (filters.studio !== undefined && !hasName(row.studios, filters.studio)) return false;
 	if (filters.genre !== undefined && !hasGenre(row.genres, filters.genre)) return false;
 	if (filters.director !== undefined && !hasName(row.directors, filters.director)) return false;
 	if (filters.actor !== undefined && !hasName(row.cast, filters.actor)) return false;
@@ -280,20 +302,36 @@ function without<Row extends object, Key extends keyof Row>(row: Row, keys: Key[
 	>;
 }
 
-/** What answers show of a watched title. */
-export function showWatched(row: WatchedRow) {
-	return without(row, ['cast', 'watchedOn']);
-}
-
 /** Longest review shown in a list; the whole text comes with one entry. */
 const reviewExcerptLength = 400;
 
+/** How the account shows ratings: stars out of five, or marks out of ten. */
+export type RatingScale = 'stars' | 'ten';
+
+/** A rating as the user reads it, ready to be repeated by an assistant. */
+export function ratingWords(rating: number | null, scale: RatingScale): string {
+	if (rating === null) return 'not rated';
+	if (scale === 'ten') return `${String(rating)} out of 10`;
+	return `${String(rating / 2)} ${rating === 2 ? 'star' : 'stars'} out of 5`;
+}
+
+/** What answers show of a watched title. */
+export function showWatched(row: WatchedRow, scale: RatingScale) {
+	const cut = row.latest_review.length > reviewExcerptLength;
+	return {
+		...without(row, ['cast', 'studios', 'watchedOn']),
+		rating_in_words: ratingWords(row.rating_out_of_10, scale),
+		latest_review: cut ? `${row.latest_review.slice(0, reviewExcerptLength)}...` : row.latest_review
+	};
+}
+
 /** What answers show of a diary entry, with a long review cut unless `whole`. */
-export function showEntry(entry: DiaryRow, whole: boolean) {
-	const row = without(entry, ['cast', 'countries']);
+export function showEntry(entry: DiaryRow, whole: boolean, scale: RatingScale) {
+	const row = without(entry, ['cast', 'countries', 'studios']);
 	const cut = !whole && row.review.length > reviewExcerptLength;
 	return {
 		...row,
+		rating_in_words: ratingWords(row.rating_out_of_10, scale),
 		review: cut ? `${row.review.slice(0, reviewExcerptLength)}...` : row.review,
 		...(cut ? { review_is_cut: true } : {})
 	};

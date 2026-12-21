@@ -34,6 +34,8 @@ interface SnapshotFacts {
 	/** Directors of a film, creators of a series. */
 	directors: string[];
 	cast: string[];
+	/** Production companies. */
+	studios: string[];
 	/** ISO 3166-1 codes of the production countries. */
 	countries: string[];
 	/** Running time in minutes of a film. */
@@ -204,6 +206,10 @@ export function buildSnapshot(db: DatabaseExecutor, userId: number): Snapshot {
 			cast: names(
 				known.cast.map((person) => person.name),
 				8
+			),
+			studios: names(
+				known.studios.map((studio) => studio.name),
+				6
 			),
 			countries: known.countries.filter((code) => /^[A-Z]{2}$/.test(code)).slice(0, 10),
 			runtime: runtime !== null && runtime > 0 && runtime <= 10_000 ? Math.round(runtime) : null

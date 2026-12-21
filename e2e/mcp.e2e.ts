@@ -296,6 +296,15 @@ test.describe('MCP endpoint', () => {
 			'film:78'
 		]);
 		expect(await titles('list_watched', { watched_in_year: 2025 })).toEqual(['series:1400']);
+		expect(await titles('list_watched', { studio: 'shaw' })).toEqual(['film:78']);
+		expect(await titles('list_diary', { title_contains: 'blade', limit: 1 })).toEqual(['film:78']);
+		const latest = JSON.parse((await call(request, key, 'list_watched', { limit: 1 })).text) as {
+			sorted_by: string;
+			titles: { title_id: string; rating_in_words: string }[];
+		};
+		expect(latest.sorted_by).toBe('recently_watched');
+		expect(latest.titles[0]?.title_id).toBe('film:78');
+		expect(latest.titles[0]?.rating_in_words).toMatch(/out of/);
 		expect(await titles('list_watched', { kind: 'series', min_rating_out_of_10: 8 })).toEqual([]);
 
 		const statistics = JSON.parse((await call(request, key, 'get_statistics')).text) as {

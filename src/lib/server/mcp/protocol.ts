@@ -23,10 +23,10 @@ const instructions = [
 	'How to work:',
 	'1. Call get_account_summary first to learn the date of today and how ratings work.',
 	'2. A title is designated by "title": its id such as "film:78" (from search_titles), or its exact name.',
-	'3. Ratings are whole numbers from 1 to 10. Double a rating given in stars: 4 stars = 8.',
+	'3. Ratings are whole numbers from 1 to 10. Double a rating given in stars: 4 stars = 8. Each rating comes with "rating_in_words": repeat those words exactly when you tell the user a rating.',
 	'4. Dates are written YYYY-MM-DD.',
 	'5. When the user says they watched something, call log_viewing. Only send what the user told you; never invent a rating or a review.',
-	'6. For "what did I watch in a period" use list_diary. For "what have I seen or liked" use list_watched. Both filter by genre, director, actor, release year and rating.',
+	'6. For "the last things I watched" or "what did I watch in a period" use list_diary: it starts with the latest viewing. For "what have I seen or liked" use list_watched. Both filter by studio (such as "Marvel"), words of the title, genre, director, actor, release year and rating.',
 	'7. Before recommending a title, call get_statistics to learn the taste of the user, and check with search_titles or list_watched that the user has not already watched it.',
 	'8. Lists answer with "has_more" and "next_offset": call the same tool again with "offset" set to "next_offset" to read on.',
 	'9. When a tool answers with an error, read its "How to fix" line and follow it.'
