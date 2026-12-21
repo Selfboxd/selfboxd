@@ -120,8 +120,11 @@ lets an AI assistant read and change one account.
 - Tools are written for weak models: flat schemas, argument names that say their unit
   (`rating_out_of_10`), lenient reading of values (`arguments.ts`), and every error as
   `Error: ...` followed by `How to fix: ...`. Keep it that way.
-- A new tool goes in `tools.ts` with its `readOnly` flag; a read-only key never sees a tool that
-  changes data. Filters and sorts shared by several tools live in `query.ts`, which the `web`
+- A new tool goes in `tools.ts`, or `list-tools.ts` for lists and favourites, with its `writes`
+  flag; a read-only key never sees a tool that changes data. Shared argument schemas and paging
+  live in `schema.ts`.
+- Every tool that reads the library on the public server of the `web` repository exists here
+  too, with the same name and arguments; `search_titles` here searches all of TMDB. Filters and sorts shared by several tools live in `query.ts`, which the `web`
   repository mirrors for its public MCP server: keep tool and argument names identical there.
 
 ### Security

@@ -3,6 +3,7 @@ import {
 	flagArgument,
 	integerArgument,
 	textArgument,
+	ToolError,
 	type ToolArguments
 } from './arguments';
 
@@ -413,4 +414,111 @@ export function summarize(watched: WatchedRow[], diary: DiaryRow[]) {
 				rating_out_of_10: row.rating_out_of_10
 			}))
 	};
+}
+
+/** A title of the watchlist with its facts. */
+export interface WatchlistRow extends TitleFacts {
+	added_on: string;
+}
+
+export const watchlistSorts = [
+	'recently_added',
+	'title',
+	'release_newest',
+	'release_oldest',
+	'longest',
+	'shortest'
+] as const;
+
+export type WatchlistSort = (typeof watchlistSorts)[number];
+
+/** Orders watchlist titles given the latest added first; unknown values go last. */
+export function sortWatchlist<Row extends WatchlistRow>(rows: Row[], sort: WatchlistSort): Row[] {
+	const by = (value: (row: Row) => number | null, direction: 1 | -1) =>
+		rows.toSorted((a, b) => {
+			const left = value(a);
+			const right = value(b);
+			if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
+			return (left - right) * direction;
+		});
+	switch (sort) {
+		case 'recently_added':
+			return rows;
+		case 'title':
+			return rows.toSorted((a, b) => a.title.localeCompare(b.title));
+		case 'release_newest':
+			return by((row) => row.year, -1);
+		case 'release_oldest':
+			return by((row) => row.year, 1);
+		case 'longest':
+			return by((row) => row.runtime_minutes, -1);
+		case 'shortest':
+			return by((row) => row.runtime_minutes, 1);
+	}
+}
+
+/** A name and the year an assistant wrote after it, as in "Blade Runner (1982)". */
+export function splitYear(value: string): { name: string; year: number | undefined } {
+	const match = /^(.*\S)\s*\((\d{4})\)$/.exec(value.trim());
+	return match
+		? { name: match[1] ?? '', year: Number(match[2]) }
+		: { name: value, year: undefined };
+}
+
+/**
+ * Titles with this name: those of the year asked when there are some, else the exact ones,
+ * else those containing it. With `exactOnly`, only titles named exactly so.
+ */
+export function titlesNamed<Row extends { title: string; year: number | null }>(
+	rows: Row[],
+	value: string,
+	year?: number,
+	exactOnly = false
+): Row[] {
+	const split = splitYear(value);
+	const wanted = fold(split.name);
+	if (wanted === '') return [];
+	const asked = year ?? split.year;
+	const containing = rows.filter((row) => fold(row.title).includes(wanted));
+	const exact = containing.filter((row) => fold(row.title) === wanted);
+	const pool = exactOnly ? exact : containing;
+	if (asked !== undefined) {
+		const exactOfYear = exact.filter((row) => row.year === asked);
+		if (exactOfYear.length > 0) return exactOfYear;
+		const ofYear = pool.filter((row) => row.year === asked);
+		if (ofYear.length > 0) return ofYear;
+	}
+	return exact.length > 0 ? exact : pool;
+}
+
+/** Most names `check_watched` takes in one call. */
+export const checkMax = 30;
+
+/** Names to check, sent as a list or as one text with a name per line. */
+export function namesArgument(args: ToolArguments, name: string): string[] {
+	const value = args[name];
+	const names = (
+		Array.isArray(value)
+			? value.map((item) =>
+					typeof item === 'string' || typeof item === 'number' ? String(item) : ''
+				)
+			: typeof value === 'string'
+				? value.split(/[\n;|]/)
+				: []
+	)
+		.map((item) => item.trim())
+		.filter((item) => item !== '');
+	if (names.length === 0) {
+		throw new ToolError(
+			`"${name}" is missing.`,
+			`Send "${name}" as a list of names, such as ["Alien", "Arrival"].`
+		);
+	}
+	if (names.length > checkMax) {
+		throw new ToolError(
+			`"${name}" holds too many names.`,
+			`Send at most ${String(checkMax)} names in one call.`
+		);
+	}
+	return names;
 }

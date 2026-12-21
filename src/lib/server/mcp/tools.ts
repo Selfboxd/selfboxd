@@ -1,6 +1,5 @@
 import {
 	ratingMax,
-	ratingMin,
 	reviewMaxLength,
 	seasonMax,
 	seriesStatuses,
@@ -20,8 +19,9 @@ import {
 	type DiaryEntryInput
 } from '../library/diary';
 import { parseTags, parseViewingDate } from '../library/input';
-import { readFacts } from '../library/facts';
-import { getList, listLists } from '../library/lists';
+import { ensureFacts, readFacts } from '../library/facts';
+import { listLists, listMembership } from '../library/lists';
+import { listFavourites } from '../library/profile';
 import { ensureAccountFacts } from '../library/stats';
 import { emptyWorkState, getWorkState, setLiked, setRating, setWatched } from '../library/states';
 import { listWatched } from '../library/watched';
@@ -41,6 +41,11 @@ import {
 import {
 	diarySorts,
 	inPeriod,
+	namesArgument,
+	ratingWords,
+	sortWatchlist,
+	titlesNamed,
+	watchlistSorts,
 	matchesFilters,
 	readTitleFilters,
 	showEntry,
@@ -52,88 +57,31 @@ import {
 	watchedSorts,
 	type DiaryRow,
 	type TitleFacts,
-	type WatchedRow
+	type WatchedRow,
+	type WatchlistRow
 } from './query';
+import { listOf, listTools } from './list-tools';
 import {
 	describeSearchResult,
 	describeWork,
+	parseTitleId,
 	resolveTitle,
 	searchTitles,
 	storeTitle,
 	titleId
 } from './titles';
+import {
+	limitProperty,
+	offsetProperty,
+	page,
+	ratingProperty,
+	schema,
+	titleProperty,
+	yearProperty,
+	type Tool
+} from './schema';
 
-/** JSON Schema of the arguments of a tool, kept flat so that every model can fill it. */
-interface InputSchema {
-	type: 'object';
-	properties: Record<string, Record<string, unknown>>;
-	required: string[];
-	additionalProperties: false;
-}
-
-export interface Tool {
-	name: string;
-	/** Short name shown to people. */
-	title: string;
-	description: string;
-	inputSchema: InputSchema;
-	/** Whether the tool changes the library. */
-	writes: boolean;
-	/** Whether the tool removes something the account wrote. */
-	destructive?: boolean;
-	run: (args: ToolArguments, user: User) => unknown;
-}
-
-const pageSizeDefault = 20;
-const pageSizeMax = 50;
-function schema(properties: InputSchema['properties'], required: string[] = []): InputSchema {
-	return { type: 'object', properties, required, additionalProperties: false };
-}
-
-const titleProperty = {
-	type: 'string',
-	description:
-		'The film or series. Best: its id from search_titles, such as "film:78" or "series:1400". Also accepted: its exact name, such as "Blade Runner".'
-};
-const yearProperty = {
-	type: 'integer',
-	description:
-		'Release year of the title, such as 1982. Only useful when "title" is a name shared by several titles.'
-};
-const ratingProperty = {
-	type: 'integer',
-	minimum: ratingMin,
-	maximum: ratingMax,
-	description:
-		'Rating as a whole number from 1 (worst) to 10 (best). Convert stars by doubling: 5 stars = 10, 4.5 stars = 9, 4 stars = 8, 3 stars = 6, half a star = 1.'
-};
-const limitProperty = {
-	type: 'integer',
-	minimum: 1,
-	maximum: pageSizeMax,
-	description: `How many results to return, from 1 to ${String(pageSizeMax)}. Default ${String(pageSizeDefault)}.`
-};
-const offsetProperty = {
-	type: 'integer',
-	minimum: 0,
-	description:
-		'How many results to skip. Default 0. To read the next page, send the "next_offset" of the previous answer.'
-};
-
-/** Cuts a list into the page an assistant asked for, telling it how to read on. */
-function page<Item>(items: Item[], args: ToolArguments, key: string) {
-	const limit = integerArgument(args, 'limit', { min: 1, max: pageSizeMax }) ?? pageSizeDefault;
-	const offset = integerArgument(args, 'offset', { min: 0, max: 1_000_000 }) ?? 0;
-	const shown = items.slice(offset, offset + limit);
-	const hasMore = offset + shown.length < items.length;
-	return {
-		total: items.length,
-		returned: shown.length,
-		has_more: hasMore,
-		next_offset: hasMore ? offset + shown.length : null,
-		[key]: shown
-	};
-}
+export type { Tool };
 
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
@@ -145,15 +93,39 @@ function countryName(code: string): string {
 	}
 }
 
-/** The watched titles and the diary of an account, each title with its facts. */
-async function loadLibrary(userId: number): Promise<{ watched: WatchedRow[]; diary: DiaryRow[] }> {
+/** A title of the watchlist with its facts and what the user wrote about it. */
+interface SavedRow extends WatchlistRow {
+	note: string;
+	tags: string[];
+}
+
+interface Library {
+	watched: WatchedRow[];
+	diary: DiaryRow[];
+	watchlist: SavedRow[];
+}
+
+/** The watched titles, the diary and the watchlist of an account, each title with its facts. */
+async function loadLibrary(userId: number): Promise<Library> {
 	const db = getDatabase();
 	const context = getTmdbContext();
-	if (context) await ensureAccountFacts(db, context, userId);
+	const saved = listWatchlist(db, userId);
+	if (context) {
+		await ensureAccountFacts(db, context, userId);
+		await ensureFacts(
+			db,
+			context,
+			saved.map((item) => item.work)
+		);
+	}
 	const watched = listWatched(db, userId);
 	const entries = listDiaryEntries(db, userId);
 	const facts = readFacts(db, [
-		...new Set([...watched.map((item) => item.work.id), ...entries.map((entry) => entry.work.id)])
+		...new Set([
+			...watched.map((item) => item.work.id),
+			...entries.map((entry) => entry.work.id),
+			...saved.map((item) => item.work.id)
+		])
 	]);
 	const describe = (work: Work): TitleFacts => {
 		const known = facts.get(work.id);
@@ -188,7 +160,13 @@ async function loadLibrary(userId: number): Promise<{ watched: WatchedRow[]; dia
 				watchedOn
 			};
 		}),
-		diary: entries.map((entry) => ({ ...describe(entry.work), ...entryFields(entry) }))
+		diary: entries.map((entry) => ({ ...describe(entry.work), ...entryFields(entry) })),
+		watchlist: saved.map((item) => ({
+			...describe(item.work),
+			added_on: item.addedAt.toISOString().slice(0, 10),
+			note: item.note,
+			tags: item.tags
+		}))
 	};
 }
 
@@ -207,17 +185,31 @@ function entryFields(entry: DiaryEntry) {
 }
 
 /** One diary entry as assistants read it, with its whole review. */
-function describeEntry(entry: DiaryEntry) {
-	return { ...describeWork(entry.work), ...entryFields(entry) };
+function describeEntry(entry: DiaryEntry, user: User) {
+	return {
+		...describeWork(entry.work),
+		...entryFields(entry),
+		rating_in_words: ratingWords(entry.rating, user.ratingScale)
+	};
 }
 
-function describeState(userId: number, kind: WorkKind, id: number | string) {
+/** The lists of an account that hold a work, by id and name. */
+function listsHolding(userId: number, workId: number) {
+	const db = getDatabase();
+	const held = new Set(listMembership(db, userId, workId));
+	return listLists(db, userId)
+		.filter((list) => held.has(list.id))
+		.map((list) => ({ list_id: list.id, name: list.name }));
+}
+
+function describeState(user: User, kind: WorkKind, id: number | string) {
 	const db = getDatabase();
 	const work = findWork(db, kind, String(id));
-	const state = work ? getWorkState(db, userId, work.id) : emptyWorkState;
+	const state = work ? getWorkState(db, user.id, work.id) : emptyWorkState;
 	return {
 		watched: state.watched,
 		rating_out_of_10: state.rating,
+		rating_in_words: ratingWords(state.rating, user.ratingScale),
 		liked: state.liked,
 		in_watchlist: state.inWatchlist,
 		diary_entries: state.logCount,
@@ -311,17 +303,32 @@ function entryOf(userId: number, args: ToolArguments): DiaryEntry {
 
 const kindChoices = ['any', ...workKinds] as const;
 
+const { kind, title_contains, studio, genre, director, actor, released_from, released_to } =
+	titleFilterProperties;
+/** Filters that work on titles the user has not rated. */
+const factFilterProperties = {
+	kind,
+	title_contains,
+	studio,
+	genre,
+	director,
+	actor,
+	released_from,
+	released_to
+};
+
 export const tools: Tool[] = [
 	{
 		name: 'get_account_summary',
 		title: 'Account summary',
 		description:
-			'Start here. Returns who the account belongs to, the date of today, how ratings work and how many films, series, diary entries, watchlist titles and lists the account has. Takes no arguments.',
+			'Start here. Returns who the account belongs to, the date of today, how ratings work, the four favourite titles, the years with viewings, and how many films, series, diary entries, watchlist titles and lists the account has. Takes no arguments.',
 		inputSchema: schema({}),
 		writes: false,
 		run: (_args, user) => {
 			const db = getDatabase();
 			const watched = listWatched(db, user.id);
+			const diary = listDiaryEntries(db, user.id);
 			return {
 				username: user.username,
 				today: today(),
@@ -332,9 +339,25 @@ export const tools: Tool[] = [
 						: 'marks out of 10.'),
 				films_watched: watched.filter((item) => item.work.kind === 'film').length,
 				series_watched: watched.filter((item) => item.work.kind === 'series').length,
-				diary_entries: listDiaryEntries(db, user.id).length,
+				diary_entries: diary.length,
+				first_viewing_on: diary.at(-1)?.watchedOn ?? null,
+				latest_viewing_on: diary.at(0)?.watchedOn ?? null,
+				years_with_viewings: [
+					...new Set(diary.map((entry) => Number(entry.watchedOn.slice(0, 4))))
+				],
 				watchlist_titles: listWatchlist(db, user.id).length,
-				lists: listLists(db, user.id).length
+				lists: listLists(db, user.id).length,
+				favourite_titles: listFavourites(db, user.id).flatMap((work, index) =>
+					work
+						? [
+								{
+									slot: index + 1,
+									...describeWork(work),
+									...describeState(user, work.kind, work.externalId)
+								}
+							]
+						: []
+				)
 			};
 		}
 	},
@@ -368,7 +391,7 @@ export const tools: Tool[] = [
 				returned: Math.min(results.length, 10),
 				titles: results.slice(0, 10).map((result) => ({
 					...describeSearchResult(result),
-					...describeState(user.id, result.kind, result.id)
+					...describeState(user, result.kind, result.id)
 				})),
 				...(results.length === 0
 					? { hint: 'Nothing found. Check the spelling or try fewer words.' }
@@ -411,10 +434,11 @@ export const tools: Tool[] = [
 						}),
 				cast: details.cast.slice(0, 10).map((member) => member.name),
 				user: {
-					...describeState(user.id, kind, details.id),
+					...describeState(user, kind, details.id),
 					diary: work
-						? listDiaryEntries(db, user.id, work.id).map((entry) => describeEntry(entry))
-						: []
+						? listDiaryEntries(db, user.id, work.id).map((entry) => describeEntry(entry, user))
+						: [],
+					in_lists: work ? listsHolding(user.id, work.id) : []
 				}
 			};
 		}
@@ -516,7 +540,7 @@ export const tools: Tool[] = [
 			['entry_id']
 		),
 		writes: false,
-		run: (args, user) => describeEntry(entryOf(user.id, args))
+		run: (args, user) => describeEntry(entryOf(user.id, args), user)
 	},
 	{
 		name: 'list_watched',
@@ -563,31 +587,91 @@ export const tools: Tool[] = [
 		name: 'get_statistics',
 		title: 'Taste and statistics',
 		description:
-			'Sums up the taste of the user in numbers: totals, average rating, most watched and favourite genres, directors and actors, countries, release decades, viewings per year and month, tags and the highest rated titles. Use it before recommending something, and to learn the exact genre names to filter with. Send "year" for one year of viewing only.',
+			'Sums up the taste of the user in numbers: totals, average rating, most watched and favourite genres, directors and actors, countries, release decades, viewings per year and month, tags and the highest rated titles. Use it before recommending something, and to learn the exact genre names to filter with. Send "year" for one year of viewing only. Add filters to study one part of the library, such as genre "Science Fiction" or director "Villeneuve".',
 		inputSchema: schema({
 			year: {
 				type: 'integer',
 				description:
 					'Only what was logged in the diary during this year, such as 2026. Leave it out for all time.'
 			},
-			kind: titleFilterProperties.kind
+			...titleFilterProperties
 		}),
 		writes: false,
 		run: async (args, user) => {
 			const year = integerArgument(args, 'year', { min: 1800, max: 2200 });
-			const kind = choiceArgument(args, 'kind', kindChoices) ?? 'any';
+			const filters = readTitleFilters(args);
 			const library = await loadLibrary(user.id);
-			const ofKind = <Row extends TitleFacts>(rows: Row[]) =>
-				rows.filter((row) => kind === 'any' || row.kind === kind);
 			const prefix = year === undefined ? '' : String(year);
 			return {
 				period: year === undefined ? 'all time' : String(year),
 				...summarize(
-					ofKind(library.watched).filter(
-						(row) => year === undefined || row.watchedOn.some((day) => day.startsWith(prefix))
+					library.watched.filter(
+						(row) =>
+							matchesFilters(row, filters) &&
+							(year === undefined || row.watchedOn.some((day) => day.startsWith(prefix)))
 					),
-					ofKind(library.diary).filter((row) => row.watched_on.startsWith(prefix))
+					library.diary.filter(
+						(row) => matchesFilters(row, filters) && row.watched_on.startsWith(prefix)
+					)
 				)
+			};
+		}
+	},
+	{
+		name: 'check_watched',
+		title: 'Check what was already watched',
+		description:
+			'Tells, for up to 30 names at once, whether the user has already watched each title, with the rating when there is one. Use it before recommending films: send your candidates and only recommend those with "watched": false.',
+		inputSchema: schema(
+			{
+				titles: {
+					type: 'array',
+					items: { type: 'string' },
+					description:
+						'Names of the films or series to check, such as ["Alien", "Arrival", "Dune (2021)"]. The year in brackets is optional.'
+				}
+			},
+			['titles']
+		),
+		writes: false,
+		run: async (args, user) => {
+			const names = namesArgument(args, 'titles');
+			const library = await loadLibrary(user.id);
+			const saved = new Set(library.watchlist.map((row) => row.title_id));
+			const known = [
+				...library.watched.map((row) => ({ ...row, watched: true })),
+				...library.watchlist
+					.filter((row) => !library.watched.some((seen) => seen.title_id === row.title_id))
+					.map((row) => ({
+						...row,
+						watched: false,
+						rating_out_of_10: null,
+						liked: false,
+						last_watched_on: null
+					}))
+			];
+			return {
+				results: names.map((name) => {
+					const id = parseTitleId(name);
+					const found = id
+						? known.filter((row) => row.title_id === titleId(id.kind, id.id))
+						: titlesNamed(known, name, undefined, true);
+					return {
+						asked: name,
+						watched: found.some((row) => row.watched),
+						in_watchlist: found.some((row) => saved.has(row.title_id)),
+						matches: found.slice(0, 5).map((row) => ({
+							title_id: row.title_id,
+							title: row.title,
+							year: row.year,
+							watched: row.watched,
+							rating_out_of_10: row.rating_out_of_10,
+							rating_in_words: ratingWords(row.rating_out_of_10, user.ratingScale),
+							liked: row.liked,
+							last_watched_on: row.last_watched_on
+						}))
+					};
+				})
 			};
 		}
 	},
@@ -595,20 +679,44 @@ export const tools: Tool[] = [
 		name: 'list_watchlist',
 		title: 'Read the watchlist',
 		description:
-			'Lists the watchlist of the user: the films and series the user wants to watch later, the latest added first.',
-		inputSchema: schema({ limit: limitProperty, offset: offsetProperty }),
+			'Lists the watchlist of the user: the films and series the user wants to watch later, the latest added first. Use it to suggest what to watch next among what is already saved, for example with genre "Horror" or sort "shortest".',
+		inputSchema: schema({
+			...factFilterProperties,
+			sort: {
+				type: 'string',
+				enum: [...watchlistSorts],
+				description:
+					'Order: "recently_added" (default), "title" (A to Z), "release_newest", "release_oldest", "longest" or "shortest" (running time).'
+			},
+			limit: limitProperty,
+			offset: offsetProperty
+		}),
 		writes: false,
-		run: (args, user) =>
-			page(
-				listWatchlist(getDatabase(), user.id).map((item) => ({
-					...describeWork(item.work),
-					added_on: item.addedAt.toISOString().slice(0, 10),
-					note: item.note,
-					tags: item.tags
+		run: async (args, user) => {
+			const filters = readTitleFilters(args);
+			const sort = choiceArgument(args, 'sort', watchlistSorts) ?? 'recently_added';
+			const { watchlist } = await loadLibrary(user.id);
+			const rows = watchlist.filter((row) =>
+				matchesFilters({ ...row, rating_out_of_10: null, liked: false }, filters)
+			);
+			return page(
+				sortWatchlist(rows, sort).map((row) => ({
+					title_id: row.title_id,
+					title: row.title,
+					year: row.year,
+					kind: row.kind,
+					genres: row.genres,
+					directors: row.directors,
+					main_cast: row.cast.slice(0, 4),
+					runtime_minutes: row.runtime_minutes,
+					added_on: row.added_on,
+					note: row.note,
+					tags: row.tags
 				})),
 				args,
 				'titles'
-			)
+			);
+		}
 	},
 	{
 		name: 'list_lists',
@@ -636,7 +744,7 @@ export const tools: Tool[] = [
 		name: 'get_list',
 		title: 'Read one list',
 		description:
-			'Returns the titles of one custom list of the user, in order, with the note of each. Get the "list_id" from list_lists.',
+			'Returns the titles of one custom list of the user, in order, with the note of each and whether the user watched and rated it. Get the "list_id" from list_lists.',
 		inputSchema: schema(
 			{
 				list_id: { type: 'integer', description: 'Id of the list, such as 3.' },
@@ -647,25 +755,30 @@ export const tools: Tool[] = [
 		),
 		writes: false,
 		run: (args, user) => {
-			const id = integerArgument(args, 'list_id', { min: 1, max: Number.MAX_SAFE_INTEGER });
-			const list = id === undefined ? undefined : getList(getDatabase(), user.id, id);
-			if (!list) {
-				throw new ToolError(
-					'No list has this "list_id".',
-					'Call list_lists to find the right "list_id".'
-				);
-			}
+			const list = listOf(user.id, args);
+			const db = getDatabase();
+			const watched = new Map(listWatched(db, user.id).map((item) => [item.work.id, item]));
+			const saved = new Set(listWatchlist(db, user.id).map((item) => item.work.id));
 			return {
 				list_id: list.id,
 				name: list.name,
 				description: list.description,
 				ranked: list.ranked,
+				updated_on: list.updatedAt.slice(0, 10),
 				...page(
-					list.items.map((item, index) => ({
-						position: index + 1,
-						...describeWork(item.work),
-						note: item.note
-					})),
+					list.items.map((item, index) => {
+						const state = watched.get(item.work.id);
+						return {
+							position: index + 1,
+							...describeWork(item.work),
+							note: item.note,
+							watched: state !== undefined,
+							rating_out_of_10: state?.rating ?? null,
+							rating_in_words: ratingWords(state?.rating ?? null, user.ratingScale),
+							liked: state?.liked ?? false,
+							in_watchlist: saved.has(item.work.id)
+						};
+					}),
 					args,
 					'titles'
 				)
@@ -754,7 +867,7 @@ export const tools: Tool[] = [
 			const entry = getDiaryEntry(db, user.id, entryId);
 			return {
 				done: `Logged "${work.title}" on ${input.watchedOn}.`,
-				entry: entry ? describeEntry(entry) : { entry_id: entryId }
+				entry: entry ? describeEntry(entry, user) : { entry_id: entryId }
 			};
 		}
 	},
@@ -814,7 +927,7 @@ export const tools: Tool[] = [
 			const updated = getDiaryEntry(db, user.id, entry.id);
 			return {
 				done: `Changed the diary entry ${String(entry.id)} of "${entry.work.title}".`,
-				entry: describeEntry(updated ?? entry)
+				entry: describeEntry(updated ?? entry, user)
 			};
 		}
 	},
@@ -906,11 +1019,13 @@ export const tools: Tool[] = [
 			return {
 				done: `Updated "${work.title}".`,
 				...describeWork(work),
-				...describeState(user.id, work.kind, work.externalId)
+				...describeState(user, work.kind, work.externalId)
 			};
 		}
 	}
 ];
+
+tools.push(...listTools);
 
 /** Tools a key may call: every tool, or only those that read. */
 export function toolsFor(canWrite: boolean): Tool[] {
