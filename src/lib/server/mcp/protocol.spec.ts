@@ -32,6 +32,7 @@ describe('handleMessage', () => {
 		const { instructions } = response?.result as { instructions: string };
 		expect(instructions).toContain('get_account_summary');
 		expect(instructions).toContain('log_viewing');
+		expect(instructions).toContain('search the web for the poster and nothing else');
 	});
 
 	it('answers a ping and stays silent on a notification', async () => {
