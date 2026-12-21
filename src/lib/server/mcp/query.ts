@@ -529,9 +529,33 @@ export interface Linker {
 	list?: (id: number) => string;
 	/** A search for a name that matched no title. */
 	search?: (name: string) => string;
+	/**
+	 * Path of the TMDB poster of a title, given the one its answer carries in `poster_path`,
+	 * or `null` without one.
+	 */
+	poster?: (kind: 'film' | 'series', id: string, given: string | null) => string | null;
+}
+
+/** Host of the TMDB posters, which every assistant can reach. */
+const posterHost = 'https://image.tmdb.org/t/p/w500';
+
+/** Path of an official TMDB picture. */
+const tmdbPicture = /^\/[A-Za-z0-9_-]{1,120}\.(jpg|jpeg|png|webp)$/;
+
+/** URL of a TMDB poster, or `null` for a path that is not an official TMDB picture. */
+export function posterUrl(path: string | null | undefined): string | null {
+	return path && tmdbPicture.test(path) ? `${posterHost}${path}` : null;
 }
 
 const titleIdPattern = /^(film|series):(\d+)$/;
+
+function posterOf(row: Record<string, unknown>, links: Linker): string | null {
+	const id = typeof row.title_id === 'string' ? titleIdPattern.exec(row.title_id) : null;
+	if (!id) return null;
+	const given = typeof row.poster_path === 'string' ? row.poster_path : null;
+	const kind = id[1] === 'film' ? 'film' : 'series';
+	return posterUrl(links.poster ? links.poster(kind, id[2] ?? '', given) : given);
+}
 
 function linkOf(row: Record<string, unknown>, links: Linker): string | undefined {
 	const id = typeof row.title_id === 'string' ? titleIdPattern.exec(row.title_id) : null;
@@ -545,16 +569,24 @@ function linkOf(row: Record<string, unknown>, links: Linker): string | undefined
 
 /**
  * Gives every title and list of an answer the address of its page, as `link` right after its
- * name, so that assistants can hand it to the person.
+ * name, and every title the URL of its TMDB poster, as `poster`, so that assistants can show
+ * them. `poster_path`, which only feeds `poster`, leaves the answer.
  */
 export function withLinks(value: unknown, links: Linker): unknown {
 	if (Array.isArray(value)) return value.map((item) => withLinks(item, links));
 	if (typeof value !== 'object' || value === null) return value;
 	const row = value as Record<string, unknown>;
 	const link = linkOf(row, links);
-	const entries = Object.entries(row).map(([key, item]) => [key, withLinks(item, links)] as const);
-	if (link === undefined) return Object.fromEntries(entries);
+	const poster = posterOf(row, links);
+	const entries = Object.entries(row)
+		.filter(([key]) => key !== 'poster_path')
+		.map(([key, item]) => [key, withLinks(item, links)] as const);
+	const added: (readonly [string, unknown])[] = [
+		...(link === undefined ? [] : [['link', link] as const]),
+		...(poster === null ? [] : [['poster', poster] as const])
+	];
+	if (added.length === 0) return Object.fromEntries(entries);
 	const after = ['title', 'name', 'asked'].find((key) => key in row);
 	const at = after === undefined ? entries.length : entries.findIndex(([key]) => key === after) + 1;
-	return Object.fromEntries([...entries.slice(0, at), ['link', link], ...entries.slice(at)]);
+	return Object.fromEntries([...entries.slice(0, at), ...added, ...entries.slice(at)]);
 }

@@ -68,6 +68,7 @@ export function describeSearchResult(result: WorkSearchResult) {
 		title: result.title,
 		year: result.year,
 		kind: result.kind,
+		poster_path: result.posterPath,
 		...(result.originalTitle && result.originalTitle !== result.title
 			? { original_title: result.originalTitle }
 			: {}),
