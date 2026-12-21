@@ -15,7 +15,7 @@ export interface TitleFacts {
 	kind: 'film' | 'series';
 	genres: string[];
 	directors: string[];
-	/** Left out of answers; only searched. */
+	/** Main cast; answers show the first names only. */
 	cast: string[];
 	countries: string[];
 	/** Production companies; left out of answers, only searched. */
@@ -305,6 +305,9 @@ function without<Row extends object, Key extends keyof Row>(row: Row, keys: Key[
 /** Longest review shown in a list; the whole text comes with one entry. */
 const reviewExcerptLength = 400;
 
+/** Members of the cast shown with each title of a list. */
+const castShown = 4;
+
 /** How the account shows ratings: stars out of five, or marks out of ten. */
 export type RatingScale = 'stars' | 'ten';
 
@@ -320,6 +323,7 @@ export function showWatched(row: WatchedRow, scale: RatingScale) {
 	const cut = row.latest_review.length > reviewExcerptLength;
 	return {
 		...without(row, ['cast', 'studios', 'watchedOn']),
+		main_cast: row.cast.slice(0, castShown),
 		rating_in_words: ratingWords(row.rating_out_of_10, scale),
 		latest_review: cut ? `${row.latest_review.slice(0, reviewExcerptLength)}...` : row.latest_review
 	};
@@ -327,7 +331,10 @@ export function showWatched(row: WatchedRow, scale: RatingScale) {
 
 /** What answers show of a diary entry, with a long review cut unless `whole`. */
 export function showEntry(entry: DiaryRow, whole: boolean, scale: RatingScale) {
-	const row = without(entry, ['cast', 'countries', 'studios']);
+	const row = {
+		...without(entry, ['cast', 'countries', 'studios']),
+		main_cast: entry.cast.slice(0, castShown)
+	};
 	const cut = !whole && row.review.length > reviewExcerptLength;
 	return {
 		...row,

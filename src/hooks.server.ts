@@ -11,11 +11,11 @@ import { deleteExpiredSessions, findSession } from '#lib/server/auth/sessions.js
 import { toPublicUser } from '#lib/server/auth/users.js';
 import { getDatabase } from '#lib/server/db/index.js';
 import { securityHeaders } from '#lib/server/security/headers.js';
-import { profileChanged, resumePendingProfiles } from '#lib/server/public/sync.js';
+import { profileChanged, republishProfiles } from '#lib/server/public/sync.js';
 
 export const init: ServerInit = () => {
 	deleteExpiredSessions(getDatabase());
-	resumePendingProfiles();
+	republishProfiles();
 };
 
 /** Page whose actions send the public profile themselves. */
