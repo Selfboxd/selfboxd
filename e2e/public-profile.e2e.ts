@@ -55,6 +55,26 @@ test.describe('public profile', () => {
 		await signIn(page, account);
 	});
 
+	test('gives the address of its MCP server once it is public and open', async ({ page }) => {
+		await page.goto('/settings/assistant');
+		await expect(page.getByText('Turn on your public profile to get this address.')).toBeVisible();
+		await page.getByRole('link', { name: 'Open the public profile settings' }).click();
+		await expect(page).toHaveURL('/settings/public');
+
+		await enable(page);
+		await page.goto('/settings/assistant');
+		await expect(page.getByRole('textbox', { name: 'Public profile address' })).toHaveValue(
+			`${platform}/${handleOf(account)}/mcp`
+		);
+	});
+
+	test('gives no MCP address for a profile behind an access code', async ({ page }) => {
+		await enable(page, '2468');
+		await page.goto('/settings/assistant');
+		await expect(page.getByText('Your public profile is behind an access code')).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Public profile address' })).toHaveCount(0);
+	});
+
 	test('is off by default and sends nothing', async ({ page, request }) => {
 		await page.goto('/settings');
 		await page.getByRole('link', { name: 'Public profile' }).click();

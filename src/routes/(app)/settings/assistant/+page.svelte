@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import FormError from '#lib/components/FormError.svelte';
 	import FormNotice from '#lib/components/FormNotice.svelte';
@@ -12,7 +13,7 @@
 	let { data, form }: PageProps = $props();
 
 	let access = $state<'write' | 'read'>('write');
-	let copied = $state<'address' | 'key' | null>(null);
+	let copied = $state<'address' | 'key' | 'public' | null>(null);
 
 	const id = $props.id();
 
@@ -23,7 +24,7 @@
 			: null
 	);
 
-	async function copy(what: 'address' | 'key', text: string) {
+	async function copy(what: 'address' | 'key' | 'public', text: string) {
 		await navigator.clipboard.writeText(text);
 		copied = what;
 	}
@@ -173,6 +174,43 @@
 						</li>
 					{/each}
 				</ul>
+			{/if}
+		</div>
+	</section>
+
+	<section class="row">
+		<div class="label">
+			<h3>{m.assistant_public()}</h3>
+			<p class="hint">{m.assistant_public_hint()}</p>
+		</div>
+		<div class="controls">
+			{#if typeof data.publicServer === 'object'}
+				{@const address = data.publicServer.address}
+				<div class="secret">
+					<input
+						class="field-input mono"
+						readonly
+						value={address}
+						aria-label={m.assistant_public()}
+					/>
+					<button
+						class="tool"
+						type="button"
+						aria-label={copied === 'public' ? m.public_copied() : m.public_copy()}
+						title={copied === 'public' ? m.public_copied() : m.public_copy()}
+						onclick={() => copy('public', address)}
+					>
+						<Icon name={copied === 'public' ? 'check' : 'copy'} />
+					</button>
+				</div>
+				<p class="hint">{m.assistant_public_steps()}</p>
+			{:else}
+				<p class="hint">
+					{data.publicServer === 'locked' ? m.assistant_public_locked() : m.assistant_public_off()}
+				</p>
+				<a class="button button-secondary" href={resolve('/(app)/settings/public')}>
+					{m.assistant_public_open()}
+				</a>
 			{/if}
 		</div>
 	</section>

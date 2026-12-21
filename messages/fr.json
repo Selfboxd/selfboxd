@@ -755,5 +755,11 @@
 	"assistant_revoke": "Révoquer",
 	"assistant_revoke_named": "Révoquer la clé de {name}",
 	"error_assistant_name_invalid": "Donnez à l'assistant un nom de 60 caractères au plus.",
-	"error_assistant_too_many": "Vous avez trop de clés. Révoquez-en une d'abord."
+	"error_assistant_too_many": "Vous avez trop de clés. Révoquez-en une d'abord.",
+	"assistant_public": "Adresse du profil public",
+	"assistant_public_hint": "Un second serveur, sur la plateforme, qui lit seulement ce que montre votre profil public. Il ne demande aucune clé et fonctionne même si cette instance n'est pas joignable depuis Internet.",
+	"assistant_public_steps": "Dans votre assistant, ajoutez un connecteur MCP personnalisé avec cette adresse, sans authentification.",
+	"assistant_public_off": "Activez votre profil public pour obtenir cette adresse.",
+	"assistant_public_locked": "Votre profil public est protégé par un code d'accès : les assistants ne peuvent donc pas le lire par cette voie.",
+	"assistant_public_open": "Ouvrir les réglages du profil public"
 }

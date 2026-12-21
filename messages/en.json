@@ -755,5 +755,11 @@
 	"assistant_revoke": "Revoke",
 	"assistant_revoke_named": "Revoke the key of {name}",
 	"error_assistant_name_invalid": "Give the assistant a name of 60 characters at most.",
-	"error_assistant_too_many": "You have too many keys. Revoke one first."
+	"error_assistant_too_many": "You have too many keys. Revoke one first.",
+	"assistant_public": "Public profile address",
+	"assistant_public_hint": "A second server, on the platform, that only reads what your public profile shows. It needs no key and works even when this instance cannot be reached from the internet.",
+	"assistant_public_steps": "In your assistant, add a custom MCP connector with this address and no authentication.",
+	"assistant_public_off": "Turn on your public profile to get this address.",
+	"assistant_public_locked": "Your public profile is behind an access code, so assistants cannot read it there.",
+	"assistant_public_open": "Open the public profile settings"
 }

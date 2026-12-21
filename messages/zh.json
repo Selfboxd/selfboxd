@@ -755,5 +755,11 @@
 	"assistant_revoke": "撤销",
 	"assistant_revoke_named": "撤销 {name} 的密钥",
 	"error_assistant_name_invalid": "请为助手取一个不超过 60 个字符的名称。",
-	"error_assistant_too_many": "密钥过多，请先撤销一个。"
+	"error_assistant_too_many": "密钥过多，请先撤销一个。",
+	"assistant_public": "公开主页地址",
+	"assistant_public_hint": "平台上的第二个服务器，只读取你的公开主页所展示的内容。无需密钥，即使此实例无法从互联网访问也能使用。",
+	"assistant_public_steps": "在你的助手中添加一个使用此地址且无需认证的自定义 MCP 连接器。",
+	"assistant_public_off": "开启公开主页即可获得此地址。",
+	"assistant_public_locked": "你的公开主页受访问码保护，因此助手无法通过此方式读取。",
+	"assistant_public_open": "打开公开主页设置"
 }
