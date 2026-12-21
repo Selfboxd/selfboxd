@@ -163,12 +163,17 @@ async function loadLibrary(userId: number): Promise<{ watched: WatchedRow[]; dia
 			directors: known?.directors.map((person) => person.name) ?? [],
 			cast: known?.cast.map((person) => person.name) ?? [],
 			countries: known?.countries.map(countryName) ?? [],
+			studios: known?.studios.map((studio) => studio.name) ?? [],
 			runtime_minutes: known?.runtime ?? null
 		};
 	};
 	const days = new Map<number, string[]>();
+	const reviews = new Map<number, string>();
 	for (const entry of entries) {
 		days.set(entry.work.id, [...(days.get(entry.work.id) ?? []), entry.watchedOn]);
+		if (entry.review !== '' && !reviews.has(entry.work.id)) {
+			reviews.set(entry.work.id, entry.review);
+		}
 	}
 	return {
 		watched: watched.map((item) => {
@@ -179,6 +184,7 @@ async function loadLibrary(userId: number): Promise<{ watched: WatchedRow[]; dia
 				liked: item.liked,
 				times_logged: watchedOn.length,
 				last_watched_on: watchedOn.toSorted().at(-1) ?? null,
+				latest_review: reviews.get(item.work.id) ?? '',
 				watchedOn
 			};
 		}),
@@ -417,7 +423,7 @@ export const tools: Tool[] = [
 		name: 'list_diary',
 		title: 'Read the diary',
 		description:
-			'Lists the diary of the user: every logged viewing with its date, rating, like, review, tags, genres and directors, the latest first. Use it for questions about WHEN something was watched, such as "what did I watch in 2026" (send year 2026) or "what science fiction did I watch last month". Every filter can be combined. Long reviews are cut; use get_diary_entry for the whole text.',
+			'Lists the diary of the user: every logged viewing with its date, rating, like, review, tags, genres and directors, the latest first. Use it for questions about WHEN something was watched, such as "what did I watch in 2026" (send year 2026) or "what science fiction did I watch last month". Every filter can be combined. For "the last things I watched", call it with no argument, or with kind "film" for films only: the answer starts with the latest viewing. Long reviews are cut; use get_diary_entry for the whole text.',
 		inputSchema: schema({
 			year: { type: 'integer', description: 'Only viewings of this year, such as 2026.' },
 			month: {
@@ -494,7 +500,7 @@ export const tools: Tool[] = [
 							(!rewatches || row.rewatch)
 					),
 					sort
-				).map((row) => showEntry(row, false)),
+				).map((row) => showEntry(row, false, user.ratingScale)),
 				args,
 				'entries'
 			);
@@ -516,7 +522,7 @@ export const tools: Tool[] = [
 		name: 'list_watched',
 		title: 'Read the watched titles',
 		description:
-			'Lists every film and series the user has watched, one line per title, with the rating, the like, the genres, the directors, the running time and the day it was last logged. Use it for questions about WHAT the user has seen and liked, such as "my best rated horror films", "which Villeneuve films have I seen" or "films of the 1980s I watched". Every filter can be combined. Use list_diary instead when the question is about a period of viewing.',
+			'Lists every film and series the user has watched, one line per title, with the rating, the like, the genres, the directors, the running time and the day it was last logged. Use it for questions about WHAT the user has seen and liked, such as "my best rated horror films", "which Villeneuve films have I seen" or "films of the 1980s I watched". Every filter can be combined. Each title comes with the latest review the user wrote. The answer starts with the title watched last unless "sort" says otherwise; for "my last Marvel film" send studio "Marvel" and limit 1. Use list_diary instead when the question is about a period of viewing.',
 		inputSchema: schema({
 			...titleFilterProperties,
 			watched_in_year: {
@@ -536,18 +542,21 @@ export const tools: Tool[] = [
 		run: async (args, user) => {
 			const filters = readTitleFilters(args);
 			const year = integerArgument(args, 'watched_in_year', { min: 1800, max: 2200 });
-			const sort = choiceArgument(args, 'sort', watchedSorts);
 			const { watched } = await loadLibrary(user.id);
 			const kept = watched.filter(
 				(row) =>
 					matchesFilters(row, filters) &&
 					(year === undefined || row.watchedOn.some((day) => day.startsWith(String(year))))
 			);
-			return page(
-				(sort === undefined ? kept : sortWatched(kept, sort)).map(showWatched),
-				args,
-				'titles'
-			);
+			const sort = choiceArgument(args, 'sort', watchedSorts) ?? 'recently_watched';
+			return {
+				sorted_by: sort,
+				...page(
+					sortWatched(kept, sort).map((row) => showWatched(row, user.ratingScale)),
+					args,
+					'titles'
+				)
+			};
 		}
 	},
 	{

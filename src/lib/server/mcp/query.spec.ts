@@ -6,6 +6,7 @@ import {
 	showEntry,
 	showWatched,
 	sortDiary,
+	ratingWords,
 	sortWatched,
 	summarize,
 	type DiaryRow,
@@ -22,11 +23,13 @@ function watched(overrides: Partial<WatchedRow>): WatchedRow {
 		directors: [],
 		cast: [],
 		countries: [],
+		studios: [],
 		runtime_minutes: null,
 		rating_out_of_10: null,
 		liked: false,
 		times_logged: 0,
 		last_watched_on: null,
+		latest_review: '',
 		watchedOn: [],
 		...overrides
 	};
@@ -42,6 +45,7 @@ function entry(overrides: Partial<DiaryRow>): DiaryRow {
 		directors: [],
 		cast: [],
 		countries: [],
+		studios: [],
 		runtime_minutes: null,
 		entry_id: 1,
 		watched_on: '2026-01-01',
@@ -168,18 +172,20 @@ describe('inPeriod', () => {
 
 describe('answers', () => {
 	it('leave out what only serves searching', () => {
-		expect(showWatched(blade)).not.toHaveProperty('cast');
-		expect(showWatched(blade)).not.toHaveProperty('watchedOn');
-		expect(showWatched(blade)).toMatchObject({ genres: ['Science Fiction', 'Drama'] });
+		expect(showWatched(blade, 'stars')).not.toHaveProperty('cast');
+		expect(showWatched(blade, 'stars')).not.toHaveProperty('watchedOn');
+		expect(showWatched(blade, 'stars')).toMatchObject({ genres: ['Science Fiction', 'Drama'] });
 	});
 
 	it('cut a long review in a list and say so', () => {
 		const long = entry({ review: 'word '.repeat(200) });
-		const cut = showEntry(long, false);
+		const cut = showEntry(long, false, 'stars');
 		expect(cut.review.length).toBeLessThan(410);
 		expect(cut).toMatchObject({ review_is_cut: true });
-		expect(showEntry(long, true).review).toBe(long.review);
-		expect(showEntry(entry({ review: 'Short.' }), false)).not.toHaveProperty('review_is_cut');
+		expect(showEntry(long, true, 'stars').review).toBe(long.review);
+		expect(showEntry(entry({ review: 'Short.' }), false, 'stars')).not.toHaveProperty(
+			'review_is_cut'
+		);
 	});
 });
 
@@ -218,5 +224,29 @@ describe('summarize', () => {
 		expect(summary.ratings_given[8]).toEqual({ rating_out_of_10: 9, titles: 1 });
 		expect(summary.highest_rated_titles[0]).toMatchObject({ title_id: 'film:78' });
 		expect(summary.most_used_tags).toEqual([{ name: 'cinema', count: 1 }]);
+	});
+
+	it('writes a rating the way the user reads it', () => {
+		expect(ratingWords(9, 'stars')).toBe('4.5 stars out of 5');
+		expect(ratingWords(2, 'stars')).toBe('1 star out of 5');
+		expect(ratingWords(1, 'stars')).toBe('0.5 stars out of 5');
+		expect(ratingWords(7, 'ten')).toBe('7 out of 10');
+		expect(ratingWords(null, 'stars')).toBe('not rated');
+		expect(showWatched(blade, 'stars').rating_in_words).toMatch(/stars out of 5$/);
+	});
+
+	it('narrows titles by words of their name and by studio', () => {
+		const spider = watched({ title: 'Spider-Man: Brand New Day', studios: ['Marvel Studios'] });
+		const filters = (args: Record<string, unknown>) => readTitleFilters(args);
+		expect(matchesFilters(spider, filters({ studio: 'marvel' }))).toBe(true);
+		expect(matchesFilters(spider, filters({ studio: 'Pixar' }))).toBe(false);
+		expect(matchesFilters(spider, filters({ title_contains: 'spider man' }))).toBe(true);
+		expect(matchesFilters(blade, filters({ title_contains: 'spider' }))).toBe(false);
+	});
+
+	it('shows the latest review of a watched title, cut when long', () => {
+		const shown = showWatched(watched({ latest_review: 'x'.repeat(500), studios: ['A24'] }), 'ten');
+		expect(shown.latest_review).toHaveLength(403);
+		expect(shown).not.toHaveProperty('studios');
 	});
 });

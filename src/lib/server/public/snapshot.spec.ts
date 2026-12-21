@@ -83,6 +83,7 @@ describe('public profile snapshot', () => {
 			genres: ['Science Fiction', 'Drama'],
 			directors: ['Ridley Scott'],
 			cast: Array.from({ length: 8 }, (_, id) => `Actor ${String(id)}`),
+			studios: ['The Ladd Company'],
 			countries: ['US'],
 			runtime: 117
 		});
