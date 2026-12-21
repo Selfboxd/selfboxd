@@ -396,7 +396,16 @@ test.describe('MCP endpoint', () => {
 		const title = await json('get_title', { title: 'film:78' });
 		expect(title).toMatchObject({ user: { rating_in_words: '4.5 stars out of 5', in_lists: [] } });
 		const origin = new URL(page.url()).origin;
-		expect(title).toMatchObject({ title_id: 'film:78', link: `${origin}/film/78` });
+		expect(title).toMatchObject({
+			title_id: 'film:78',
+			link: `${origin}/film/78`,
+			poster: 'https://image.tmdb.org/t/p/w500/blade-runner-poster.jpg'
+		});
+		expect(title).not.toHaveProperty('poster_path');
+		const watchedPoster = (await json('list_watched')) as { titles: { poster: string }[] };
+		expect(watchedPoster.titles[0]?.poster).toBe(
+			'https://image.tmdb.org/t/p/w500/blade-runner-poster.jpg'
+		);
 		const searched = await json('search_titles', { query: 'Neon Precinct' });
 		expect(searched).toMatchObject({ titles: [{ link: `${origin}/series/1400` }] });
 		expect(await json('check_watched', { titles: ['Solaris'] })).toMatchObject({

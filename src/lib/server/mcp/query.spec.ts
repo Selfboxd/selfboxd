@@ -10,6 +10,7 @@ import {
 	ratingWords,
 	sortWatchlist,
 	titlesNamed,
+	posterUrl,
 	withLinks,
 	sortWatched,
 	summarize,
@@ -334,5 +335,40 @@ describe('summarize', () => {
 			title_id: 'not an id',
 			title: 'x'
 		});
+	});
+
+	it('gives the TMDB poster of a title, preferring the one the lookup chose', () => {
+		expect(posterUrl('/a.jpg')).toBe('https://image.tmdb.org/t/p/w500/a.jpg');
+		expect(posterUrl('/media/custom/1.webp?x')).toBeNull();
+		expect(posterUrl(null)).toBeNull();
+		const links = {
+			title: () => '/t',
+			poster: (_kind: string, id: string, given: string | null) =>
+				id === '1' ? '/chosen.jpg' : given
+		};
+		expect(
+			withLinks(
+				[
+					{ title_id: 'film:1', title: 'A', poster_path: '/given.jpg' },
+					{ title_id: 'film:2', title: 'B', poster_path: '/given.jpg' },
+					{ title_id: 'film:3', title: 'C', poster_path: null }
+				],
+				links
+			)
+		).toEqual([
+			{
+				title_id: 'film:1',
+				title: 'A',
+				link: '/t',
+				poster: 'https://image.tmdb.org/t/p/w500/chosen.jpg'
+			},
+			{
+				title_id: 'film:2',
+				title: 'B',
+				link: '/t',
+				poster: 'https://image.tmdb.org/t/p/w500/given.jpg'
+			},
+			{ title_id: 'film:3', title: 'C', link: '/t' }
+		]);
 	});
 });

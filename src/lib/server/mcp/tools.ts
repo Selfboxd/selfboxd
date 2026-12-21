@@ -417,6 +417,7 @@ export const tools: Tool[] = [
 				title_id: titleId(kind, details.id),
 				title: details.title,
 				original_title: details.originalTitle,
+				poster_path: details.posterPath,
 				year: details.year,
 				kind,
 				tagline: details.tagline,
