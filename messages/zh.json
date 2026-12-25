@@ -761,5 +761,17 @@
 	"assistant_public_steps": "在你的助手中添加一个使用此地址且无需认证的自定义 MCP 连接器。",
 	"assistant_public_off": "开启公开主页即可获得此地址。",
 	"assistant_public_locked": "你的公开主页受访问码保护，因此助手无法通过此方式读取。",
-	"assistant_public_open": "打开公开主页设置"
+	"assistant_public_open": "打开公开主页设置",
+	"roulette_title": "电影轮盘",
+	"roulette_open": "转动轮盘",
+	"roulette_spin": "转动",
+	"roulette_again": "再转一次",
+	"roulette_drawing": "抽取中…",
+	"roulette_drawn": "今晚之选",
+	"roulette_position": "列表第 {position} 部",
+	"roulette_seen": "已看过",
+	"roulette_unwatched_only": "只抽未看过的",
+	"roulette_empty": "没有可抽的了：显示的作品你都看过了。",
+	"roulette_go_film": "前往电影",
+	"roulette_go_series": "前往剧集"
 }

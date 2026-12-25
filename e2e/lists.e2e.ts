@@ -95,6 +95,33 @@ test.describe('lists', () => {
 		await expect(page).toHaveURL(`${path}/edit`);
 	});
 
+	test('draws a random film of the list with the roulette', async ({ page }) => {
+		const path = await createList(page, 'Roulette', true);
+		await addFilm(page, 78, 'Roulette');
+		await addFilm(page, 335984, 'Roulette');
+		const actions = page.getByRole('region', { name: 'Your actions' });
+		await actions.getByRole('button', { name: 'Watch', exact: true }).click();
+		await expect(actions.getByRole('button', { name: 'Watched', exact: true })).toBeVisible();
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+
+		await page.goto(path);
+		await page
+			.getByRole('complementary')
+			.getByRole('button', { name: 'Spin the roulette' })
+			.click();
+		const dialog = page.getByRole('dialog', { name: 'Film roulette' });
+		const drawn = dialog.getByRole('heading', { level: 3 }).getByRole('link');
+		await expect(drawn).toHaveAttribute('href', /^\/film\/(78|335984)$/);
+		await expect(dialog.locator('.reel li.won')).toHaveCount(1);
+
+		await dialog.getByLabel('Only what I have not watched').check();
+		await dialog.getByRole('button', { name: 'Spin again' }).click();
+		await expect(drawn).toHaveAttribute('href', '/film/78');
+		await expect(dialog).toContainText('No. 1 in the list');
+		await dialog.getByRole('link', { name: 'Go to the film' }).click();
+		await expect(page).toHaveURL('/film/78');
+	});
+
 	test('remembers the lists of a film and removes it when unchecked', async ({ page }) => {
 		const path = await createList(page, 'Keepers');
 		await addFilm(page, 78, 'Keepers');

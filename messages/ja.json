@@ -761,5 +761,17 @@
 	"assistant_public_steps": "アシスタントで、このアドレスを使い認証なしのカスタムMCPコネクタを追加してください。",
 	"assistant_public_off": "このアドレスを取得するには、公開プロフィールを有効にしてください。",
 	"assistant_public_locked": "公開プロフィールはアクセスコードで保護されているため、アシスタントはそこから読み取れません。",
-	"assistant_public_open": "公開プロフィールの設定を開く"
+	"assistant_public_open": "公開プロフィールの設定を開く",
+	"roulette_title": "映画ルーレット",
+	"roulette_open": "ルーレットを回す",
+	"roulette_spin": "回す",
+	"roulette_again": "もう一度回す",
+	"roulette_drawing": "抽選中…",
+	"roulette_drawn": "今夜の一本",
+	"roulette_position": "リストの{position}番",
+	"roulette_seen": "視聴済み",
+	"roulette_unwatched_only": "未視聴のみ",
+	"roulette_empty": "抽選できる作品がありません。表示中の作品はすべて視聴済みです。",
+	"roulette_go_film": "映画のページへ",
+	"roulette_go_series": "シリーズのページへ"
 }
