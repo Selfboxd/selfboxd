@@ -20,6 +20,7 @@
 	import type { Service } from '#lib/catalog/streaming.js';
 	import type { FilterEntry } from '#lib/components/filter-menus.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import RouletteDialog from './RouletteDialog.svelte';
 	import WatchProgress from './WatchProgress.svelte';
 	import { relativeTime } from '#lib/i18n/dates.js';
 	import { errorMessage } from '#lib/i18n/errors.js';
@@ -101,6 +102,7 @@
 			: null
 	);
 	let copied = $state(false);
+	let rouletteOpen = $state(false);
 
 	$effect(() => {
 		if ((page.form as { action?: string } | null | undefined)?.action === 'watchlist') {
@@ -274,6 +276,12 @@
 					{liked ? m.list_liked() : m.list_like()}
 				</button>
 			</form>
+			{#if entries.length > 0}
+				<button type="button" class="roulette" onclick={() => (rouletteOpen = true)}>
+					<Icon name="shuffle" />
+					{m.roulette_open()}
+				</button>
+			{/if}
 			{#if 'personal' in target}
 				<a href={resolve('/(app)/profile/lists/[id]/edit', { id: String(target.personal) })}>
 					{m.list_edit_or_delete()}
@@ -333,6 +341,8 @@
 		{#if progress}<WatchProgress {progress} />{/if}
 	</aside>
 </div>
+
+<RouletteDialog bind:open={rouletteOpen} {entries} {ranked} />
 
 <style>
 	.list {
@@ -535,6 +545,17 @@
 		gap: var(--space-2);
 		align-items: center;
 		justify-content: center;
+	}
+
+	.roulette {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		justify-content: center;
+	}
+
+	.roulette :global(.icon) {
+		color: var(--color-highlight);
 	}
 
 	.like :global(.icon) {

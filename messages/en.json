@@ -761,5 +761,17 @@
 	"assistant_public_steps": "In your assistant, add a custom MCP connector with this address and no authentication.",
 	"assistant_public_off": "Turn on your public profile to get this address.",
 	"assistant_public_locked": "Your public profile is behind an access code, so assistants cannot read it there.",
-	"assistant_public_open": "Open the public profile settings"
+	"assistant_public_open": "Open the public profile settings",
+	"roulette_title": "Film roulette",
+	"roulette_open": "Spin the roulette",
+	"roulette_spin": "Spin",
+	"roulette_again": "Spin again",
+	"roulette_drawing": "Drawing…",
+	"roulette_drawn": "Tonight's pick",
+	"roulette_position": "No. {position} in the list",
+	"roulette_seen": "Already watched",
+	"roulette_unwatched_only": "Only what I have not watched",
+	"roulette_empty": "Nothing left to draw: you have watched everything shown here.",
+	"roulette_go_film": "Go to the film",
+	"roulette_go_series": "Go to the series"
 }

@@ -214,6 +214,9 @@
 	--header-height: 4.5rem;
 	--content-width: 59.375rem;
 	--narrow-width: 22rem;
+	--roulette-width: 46rem;
+	--roulette-fade: 18%;
+	--roulette-result-height: 7.5rem;
 	--dialog-width: 36rem;
 	--dialog-search-width: 30rem;
 	--blur-backdrop: 6px;

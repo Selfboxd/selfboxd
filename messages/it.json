@@ -761,5 +761,17 @@
 	"assistant_public_steps": "Nel tuo assistente, aggiungi un connettore MCP personalizzato con questo indirizzo e senza autenticazione.",
 	"assistant_public_off": "Attiva il tuo profilo pubblico per ottenere questo indirizzo.",
 	"assistant_public_locked": "Il tuo profilo pubblico è protetto da un codice di accesso, quindi gli assistenti non possono leggerlo da lì.",
-	"assistant_public_open": "Apri le impostazioni del profilo pubblico"
+	"assistant_public_open": "Apri le impostazioni del profilo pubblico",
+	"roulette_title": "Roulette dei film",
+	"roulette_open": "Gira la roulette",
+	"roulette_spin": "Gira",
+	"roulette_again": "Gira ancora",
+	"roulette_drawing": "Estrazione…",
+	"roulette_drawn": "La scelta di stasera",
+	"roulette_position": "N. {position} della lista",
+	"roulette_seen": "Già visto",
+	"roulette_unwatched_only": "Solo ciò che non ho visto",
+	"roulette_empty": "Niente da estrarre: hai visto tutto ciò che è mostrato.",
+	"roulette_go_film": "Vai al film",
+	"roulette_go_series": "Vai alla serie"
 }
