@@ -30,17 +30,21 @@ function replaceEntryTags(db: DatabaseExecutor, userId: number, entryId: number,
 	deleteUnusedTags(db, userId);
 }
 
-/** Copies the rating and like of an entry to the work, and marks the work as watched. */
+/**
+ * Marks the work as watched and copies the rating and like of an entry to it. An entry about one
+ * season of a series stands on its own: it leaves the rating and like of the whole series alone.
+ */
 function applyEntryToState(
 	db: DatabaseExecutor,
 	userId: number,
 	workId: number,
 	input: DiaryEntryInput
 ) {
+	const whole = input.season === null;
 	writeState(db, userId, workId, {
 		watched: true,
-		liked: input.liked,
-		...(input.rating === null ? {} : { rating: input.rating }),
+		...(whole ? { liked: input.liked } : {}),
+		...(whole && input.rating !== null ? { rating: input.rating } : {}),
 		...(input.status === null ? {} : { status: input.status })
 	});
 	removeFromWatchlist(db, userId, workId);

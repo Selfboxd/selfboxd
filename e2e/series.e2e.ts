@@ -104,6 +104,32 @@ test.describe('series page', () => {
 		);
 	});
 
+	test('logs one season on its own from its poster', async ({ page }) => {
+		const first = seasons(page).nth(0);
+		const poster = first.locator('.poster');
+		await poster.hover();
+		await poster.getByRole('button', { name: 'Watch', exact: true }).click();
+		const dialog = page.getByRole('dialog');
+		await expect(dialog.getByLabel('Season', { exact: true })).toHaveText('Season 1');
+		await dialog.getByRole('button', { name: 'Save' }).click();
+		await expect(dialog).toBeHidden();
+
+		await expect(first.locator('.season-name')).toHaveClass(/logged/);
+		await expect(seasons(page).nth(1).locator('.season-name')).not.toHaveClass(/logged/);
+		await poster.hover();
+		await expect(poster.getByRole('button', { name: 'Watched', exact: true })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		const second = seasons(page).nth(1).locator('.poster');
+		await second.hover();
+		await expect(second.getByRole('button', { name: 'Watch', exact: true })).toHaveAttribute(
+			'aria-pressed',
+			'false'
+		);
+		await expect(page.locator('#activity')).toContainText('Season 1');
+	});
+
 	test('logs the whole series from the actions', async ({ page }) => {
 		await actions(page)
 			.getByRole('button', { name: /Review or log/ })
