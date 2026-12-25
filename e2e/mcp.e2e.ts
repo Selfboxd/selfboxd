@@ -268,6 +268,7 @@ test.describe('MCP endpoint', () => {
 			rating_out_of_10: 5,
 			season: 1
 		});
+		await call(request, key, 'set_title_status', { title: 'series:1400', rating_out_of_10: 5 });
 
 		const titles = async (tool: string, args: Record<string, unknown>) => {
 			const answer = await call(request, key, tool, args);

@@ -42,4 +42,10 @@ export interface PosterSeason {
 	title: string;
 	/** Every season of the series, offered by the log dialog. */
 	seasons: LogSeason[];
+	/** Whether the season has a diary entry of its own. */
+	logged: boolean;
+	/** Rating of the latest entry about the season. */
+	rating: number | null;
+	/** Whether the latest entry about the season is liked. */
+	liked: boolean;
 }

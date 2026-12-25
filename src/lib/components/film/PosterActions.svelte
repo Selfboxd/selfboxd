@@ -109,21 +109,43 @@
 		menuOpen = false;
 		sharedDialogs.log = {
 			kind: 'new',
+			film: { id: filmId, kind, title: film.title, year: film.year, posterPath: film.posterPath },
+			defaults: {
+				rating: status.state.rating,
+				liked: status.state.liked,
+				rewatch: status.state.watched
+			},
+			status: status.state.status
+		};
+	}
+
+	function logShown(chosen: { rating?: number | null; liked?: boolean } = {}) {
+		if (season) logSeason(season, chosen);
+	}
+
+	/** Opens the log dialog for the season alone, which gets a diary entry of its own. */
+	function logSeason(
+		shown: PosterSeason,
+		chosen: { rating?: number | null; liked?: boolean } = {}
+	) {
+		menuOpen = false;
+		sharedDialogs.log = {
+			kind: 'new',
 			film: {
 				id: filmId,
 				kind,
-				title: season?.title ?? film.title,
+				title: shown.title,
 				year: film.year,
 				posterPath: film.posterPath
 			},
 			defaults: {
-				rating: status.state.rating,
-				liked: status.state.liked,
-				rewatch: status.state.watched,
-				season: season?.number ?? null
+				rating: chosen.rating ?? null,
+				liked: chosen.liked ?? false,
+				rewatch: shown.logged,
+				season: shown.number
 			},
-			seasons: season?.seasons ?? [],
-			status: status.state.status
+			seasons: shown.seasons,
+			status: status?.state.status ?? null
 		};
 	}
 
@@ -147,85 +169,149 @@
 <svelte:window onclick={closeOnOutsideClick} />
 
 <div class="actions" class:open={menuOpen} role="group" aria-label={film.title} bind:this={root}>
-	<div class="bar">
-		<button
-			type="button"
-			class:watched={status?.state.watched}
-			aria-pressed={status?.state.watched ?? false}
-			aria-label={status?.state.watched ? m.action_watched() : m.action_watch()}
-			onclick={() => change((state) => ({ watched: !state.watched }))}
-		>
-			<svg class="eye" viewBox="0 0 52 32" aria-hidden="true">
-				<path
-					d="M2 16C9 5.500 18 2.500 26 2.500S43 5.500 50 16C43 26.500 34 29.500 26 29.500S9 26.500 2 16ZM26 7.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17ZM26 12a4 4 0 1 1 0 8a4 4 0 1 1 0-8Z"
-				/>
-			</svg>
-		</button>
-		<button
-			type="button"
-			class:liked={status?.state.liked}
-			aria-pressed={status?.state.liked ?? false}
-			aria-label={status?.state.liked ? m.action_liked() : m.action_like()}
-			onclick={() => change((state) => ({ liked: !state.liked }))}
-		>
-			<Icon name="heart" filled />
-		</button>
-		<button
-			type="button"
-			aria-label={m.poster_more()}
-			aria-expanded={menuOpen}
-			onclick={toggleMenu}
-		>
-			<Icon name="more" filled />
-		</button>
-	</div>
-
-	{#if menuOpen && status}
-		<div class="menu" class:left={menuOnLeft}>
-			<div class="rate">
-				<RatingInput
-					value={status.state.rating}
-					{scale}
-					mode="field"
-					onchoose={(rating: number | null) => change(() => ({ rating }))}
-				/>
-			</div>
-			{#if status.state.logCount > 0}
-				<a href="{filmPath}#activity">{m.action_show_activity()}</a>
-			{/if}
-			<button type="button" onclick={openLog}>
-				{status.state.watched ? m.poster_log_again() : m.action_log()}
+	{#if season}
+		<div class="bar">
+			<button
+				type="button"
+				class:watched={season.logged}
+				aria-pressed={season.logged}
+				aria-label={season.logged ? m.action_watched() : m.action_watch()}
+				onclick={() => {
+					logShown();
+				}}
+			>
+				<svg class="eye" viewBox="0 0 52 32" aria-hidden="true">
+					<path
+						d="M2 16C9 5.500 18 2.500 26 2.500S43 5.500 50 16C43 26.500 34 29.500 26 29.500S9 26.500 2 16ZM26 7.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17ZM26 12a4 4 0 1 1 0 8a4 4 0 1 1 0-8Z"
+					/>
+				</svg>
 			</button>
 			<button
 				type="button"
-				onclick={() => change((state) => ({ inWatchlist: !state.inWatchlist }))}
+				class:liked={season.liked}
+				aria-pressed={season.liked}
+				aria-label={season.liked ? m.action_liked() : m.action_like()}
+				onclick={() => {
+					logShown({ liked: true });
+				}}
 			>
-				{status.state.inWatchlist ? m.watchlist_remove() : m.poster_watchlist_add()}
+				<Icon name="heart" filled />
 			</button>
-			<button type="button" onclick={openLists}>{m.poster_lists_add()}</button>
-			<div class="sub" class:left={menuOnLeft}>
-				<button type="button" aria-haspopup="true">{m.poster_images()}</button>
-				<div class="submenu">
-					<button
-						type="button"
-						onclick={() => {
-							openImages('poster');
-						}}
-					>
-						{m.poster_change_poster()}
-					</button>
-					<button
-						type="button"
-						onclick={() => {
-							openImages('backdrop');
-						}}
-					>
-						{m.poster_change_backdrop()}
-					</button>
-				</div>
-			</div>
-			<a href={filmPath}>{m.film_where_to_watch()}</a>
+			<button
+				type="button"
+				aria-label={m.poster_more()}
+				aria-expanded={menuOpen}
+				onclick={toggleMenu}
+			>
+				<Icon name="more" filled />
+			</button>
 		</div>
+		{#if menuOpen}
+			<div class="menu" class:left={menuOnLeft}>
+				<div class="rate">
+					<RatingInput
+						value={season.rating}
+						{scale}
+						mode="field"
+						onchoose={(rating: number | null) => {
+							logShown({ rating });
+						}}
+					/>
+				</div>
+				{#if season.logged}
+					<a href="{filmPath}#activity">{m.action_show_activity()}</a>
+				{/if}
+				<button
+					type="button"
+					onclick={() => {
+						logShown();
+					}}
+				>
+					{season.logged ? m.poster_log_again() : m.action_log()}
+				</button>
+			</div>
+		{/if}
+	{:else}
+		<div class="bar">
+			<button
+				type="button"
+				class:watched={status?.state.watched}
+				aria-pressed={status?.state.watched ?? false}
+				aria-label={status?.state.watched ? m.action_watched() : m.action_watch()}
+				onclick={() => change((state) => ({ watched: !state.watched }))}
+			>
+				<svg class="eye" viewBox="0 0 52 32" aria-hidden="true">
+					<path
+						d="M2 16C9 5.500 18 2.500 26 2.500S43 5.500 50 16C43 26.500 34 29.500 26 29.500S9 26.500 2 16ZM26 7.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17ZM26 12a4 4 0 1 1 0 8a4 4 0 1 1 0-8Z"
+					/>
+				</svg>
+			</button>
+			<button
+				type="button"
+				class:liked={status?.state.liked}
+				aria-pressed={status?.state.liked ?? false}
+				aria-label={status?.state.liked ? m.action_liked() : m.action_like()}
+				onclick={() => change((state) => ({ liked: !state.liked }))}
+			>
+				<Icon name="heart" filled />
+			</button>
+			<button
+				type="button"
+				aria-label={m.poster_more()}
+				aria-expanded={menuOpen}
+				onclick={toggleMenu}
+			>
+				<Icon name="more" filled />
+			</button>
+		</div>
+
+		{#if menuOpen && status}
+			<div class="menu" class:left={menuOnLeft}>
+				<div class="rate">
+					<RatingInput
+						value={status.state.rating}
+						{scale}
+						mode="field"
+						onchoose={(rating: number | null) => change(() => ({ rating }))}
+					/>
+				</div>
+				{#if status.state.logCount > 0}
+					<a href="{filmPath}#activity">{m.action_show_activity()}</a>
+				{/if}
+				<button type="button" onclick={openLog}>
+					{status.state.watched ? m.poster_log_again() : m.action_log()}
+				</button>
+				<button
+					type="button"
+					onclick={() => change((state) => ({ inWatchlist: !state.inWatchlist }))}
+				>
+					{status.state.inWatchlist ? m.watchlist_remove() : m.poster_watchlist_add()}
+				</button>
+				<button type="button" onclick={openLists}>{m.poster_lists_add()}</button>
+				<div class="sub" class:left={menuOnLeft}>
+					<button type="button" aria-haspopup="true">{m.poster_images()}</button>
+					<div class="submenu">
+						<button
+							type="button"
+							onclick={() => {
+								openImages('poster');
+							}}
+						>
+							{m.poster_change_poster()}
+						</button>
+						<button
+							type="button"
+							onclick={() => {
+								openImages('backdrop');
+							}}
+						>
+							{m.poster_change_backdrop()}
+						</button>
+					</div>
+				</div>
+				<a href={filmPath}>{m.film_where_to_watch()}</a>
+			</div>
+		{/if}
 	{/if}
 </div>
 

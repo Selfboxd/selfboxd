@@ -35,6 +35,15 @@
 	const loggedSeasons = $derived(
 		new Set(data.state === 'ready' ? data.library.entries.map((entry) => entry.season) : [])
 	);
+	/** Latest entry about each season, the entries coming latest first. */
+	const latestBySeason = $derived(
+		data.state === 'ready'
+			? data.library.entries.reduce((latest, entry) => {
+					if (entry.season !== null && !latest.has(entry.season)) latest.set(entry.season, entry);
+					return latest;
+				}, new Map<number, DiaryEntry>())
+			: new Map<number, DiaryEntry>()
+	);
 
 	const seasonChoices = $derived(
 		data.state === 'ready'
@@ -63,8 +72,8 @@
 				posterPath: series.posterPath
 			},
 			defaults: {
-				rating: library.state.rating,
-				liked: library.state.liked,
+				rating: season === null ? library.state.rating : null,
+				liked: season === null ? library.state.liked : false,
 				rewatch: loggedSeasons.has(season),
 				season
 			},
@@ -237,10 +246,13 @@
 									season={{
 										number: season.number,
 										title: series.title,
-										seasons: seasonChoices
+										seasons: seasonChoices,
+										logged: latestBySeason.has(season.number),
+										rating: latestBySeason.get(season.number)?.rating ?? null,
+										liked: latestBySeason.get(season.number)?.liked ?? false
 									}}
 								/>
-								<span class="season-name" class:logged={loggedSeasons.has(season.number)}>
+								<span class="season-name" class:logged={latestBySeason.has(season.number)}>
 									{seasonName(season.number)}
 								</span>
 								{#if season.year}<span class="season-year">{season.year}</span>{/if}

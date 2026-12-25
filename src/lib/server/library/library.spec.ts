@@ -270,6 +270,25 @@ describe('library', () => {
 			expect(state(ada, series).status).toBe('abandoned');
 		});
 
+		it('keeps the rating and like of a season entry off the whole series', () => {
+			const series = saveWork(database.db, {
+				kind: 'series',
+				externalId: '1400',
+				title: 'Neon Precinct',
+				year: 2019,
+				posterPath: null
+			}).id;
+
+			createDiaryEntry(database.db, ada.id, series, entry({ season: 1, rating: 8, liked: true }));
+			expect(state(ada, series)).toMatchObject({ watched: true, rating: null, liked: false });
+
+			createDiaryEntry(database.db, ada.id, series, entry({ rating: 6, liked: true }));
+			expect(state(ada, series)).toMatchObject({ rating: 6, liked: true });
+
+			createDiaryEntry(database.db, ada.id, series, entry({ season: 2, rating: 2, liked: false }));
+			expect(state(ada, series)).toMatchObject({ rating: 6, liked: true });
+		});
+
 		it('lists the entries of one work', () => {
 			createDiaryEntry(database.db, ada.id, film, entry());
 			createDiaryEntry(database.db, ada.id, sequel, entry());
